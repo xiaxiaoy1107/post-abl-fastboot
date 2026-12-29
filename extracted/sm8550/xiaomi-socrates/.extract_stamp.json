@@ -1,7 +1,7 @@
 {
   "device_spec": "sm8550/xiaomi-socrates",
   "baseline_version": "OS3.0.303.0.WMKCNXM",
-  "profile_extract_digest": "a238913cd44332623ffa2409acfec812c31047a93905da6604c90274c097e56b",
+  "profile_extract_digest": "168b8e3e0b9e863836dd0d712f39efa62df0b467708b94d4ea98eb1b2aafb166",
   "uefi_elf_sha256": "32dd9e8dbd371fa597bafcd2544cc5cdcbbc87084a24abc798e4b727282ea733",
   "vendor_boot_sha256": "db61c5d8c518119645b2ba0376301fb6015acf35539da3117c7880871789832e",
   "android_dtb_sha256": "11ae0150cb70cfbda112418156f46367e865748f7e07421ef3f4d6310f68ca2d",
@@ -167,7 +167,7 @@
     "Binaries/QcomPkg/Drivers/ASN1X509Dxe/ASN1X509Dxe.inf": "a852259b691451e0eb22ebc1f5f2f40ae7ed3491dc79522a4b1d2a259ca3184e",
     "Binaries/QcomPkg/Drivers/SecRSADxe/SecRSADxe.efi": "14478ba31f882f92808433f74035e879298a26ec8f62e1acd9b5594a1efd91dd",
     "Binaries/QcomPkg/Drivers/SecRSADxe/SecRSADxe.inf": "dfd7b57f515e01470d307e3d25badfdcdfd559a8a1cb7991d57fb00ff96d8bb4",
-    "Binaries/QcomPkg/Drivers/QcomChargerDxeLA/QcomChargerDxeLA.efi": "77dbe30ca80a4b435633525eb63413a03eaf2f9c482ab444ea2c2faa5977cf0e",
+    "Binaries/QcomPkg/Drivers/QcomChargerDxeLA/QcomChargerDxeLA.efi": "4f7fb5c32f4e17070032d4605731903d6e2adcb97ea947ead4db4fefa3c60cd7",
     "Binaries/QcomPkg/Drivers/QcomChargerDxeLA/QcomChargerDxeLA.depex": "557c754d26e2667287367a856ea5fcd584f35ab796d24a6a875d1648a4637d23",
     "Binaries/QcomPkg/Drivers/QcomChargerDxeLA/QcomChargerDxeLA.inf": "dbd22cf095bbf6c24702960e49b486177b485dcbdc6e39181adaa55b8958dbed",
     "Binaries/QcomPkg/Drivers/ChargerExDxe/ChargerExDxe.efi": "77ce5b554736286940ee024001c31f080a144fbf45bcfabfedd1da9bee18c0bb",
