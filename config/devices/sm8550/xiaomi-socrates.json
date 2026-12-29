@@ -64,7 +64,7 @@
       "UFSDxe": "dd3756b93517bb7bafa94b7d55890cba3b864f01e148036f07afec2553259f1e",
       "UsbConfigDxe": "a655add6d4949244049dcb9659e4fd25f4ae7ff0988d2140ba37a96e1ed50455",
       "ClockDxe": "53b7c974e1921a4d594a1a6f0e2897fb28ac175e7438351d0972116d96a92f9f",
-      "SPMIDxe": "8b5af02356f51cf316be685d3ba55efa7a742e1a5854f307469b18c03e97fd81",
+      "SPMIDxe": "c79d6b27b310766a4729890a38993f386420a431b65ce48e47cf9a1592c47393",
       "PmicDxe": "272a488b03c75e8f06d609fbdfe3809eac78913071754bb7389b3d122d087f02",
       "QcomChargerDxeLA": "0103dd84737bdd092b09ae696ba0ee91343d958f671f2f256e9b70f4e2a83196"
     }
@@ -155,6 +155,10 @@
         ]
       ],
       "SPMIDxe": [
+        [
+          "0x01554",
+          "00008052c0035fd6"
+        ],
         [
           "0x002EAC",
           "00008052c0035fd6"

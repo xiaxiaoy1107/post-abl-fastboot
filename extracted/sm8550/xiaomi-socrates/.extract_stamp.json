@@ -1,7 +1,7 @@
 {
   "device_spec": "sm8550/xiaomi-socrates",
   "baseline_version": "OS3.0.303.0.WMKCNXM",
-  "profile_extract_digest": "c8dc25bb82f8845a1dfbd466f5ba71c61395bfd0bce29bc3da0138f23d5388a9",
+  "profile_extract_digest": "2787c92753782b81e9f94e1adca81ebfd95da110c546b2e0063c2cc5c9e174bb",
   "uefi_elf_sha256": "32dd9e8dbd371fa597bafcd2544cc5cdcbbc87084a24abc798e4b727282ea733",
   "vendor_boot_sha256": "db61c5d8c518119645b2ba0376301fb6015acf35539da3117c7880871789832e",
   "android_dtb_sha256": "11ae0150cb70cfbda112418156f46367e865748f7e07421ef3f4d6310f68ca2d",
@@ -35,7 +35,7 @@
     "Binaries/QcomPkg/Drivers/IPCCDxe/IPCCDxe.efi": "deaaf844e45365b2ff1fcc998a6dddd5a19bed030e7cd95fc85faebfa7e00520",
     "Binaries/QcomPkg/Drivers/IPCCDxe/IPCCDxe.depex": "51e48aff95a5c61299f0c6b7550d1e2348078025c313f63c206f4d6f5cf36477",
     "Binaries/QcomPkg/Drivers/IPCCDxe/IPCCDxe.inf": "50501504be3eda99cbb8d2e52fb030e81c7112a742130a24ea4787dcf425ada5",
-    "Binaries/QcomPkg/Drivers/SPMIDxe/SPMIDxe.efi": "8b5af02356f51cf316be685d3ba55efa7a742e1a5854f307469b18c03e97fd81",
+    "Binaries/QcomPkg/Drivers/SPMIDxe/SPMIDxe.efi": "c79d6b27b310766a4729890a38993f386420a431b65ce48e47cf9a1592c47393",
     "Binaries/QcomPkg/Drivers/SPMIDxe/SPMIDxe.depex": "557c754d26e2667287367a856ea5fcd584f35ab796d24a6a875d1648a4637d23",
     "Binaries/QcomPkg/Drivers/SPMIDxe/SPMIDxe.inf": "f25caf50b5e4f4c38f6a52f80c02420a3b4e1050d58f196ad599f96143047f35",
     "Binaries/QcomPkg/Drivers/PlatformInfoDxe/PlatformInfoDxe.efi": "359b2d27f60f7d149264ecc9d78e21724dca9d693af86bb4c8cdb99a32d1b2d4",
