@@ -1,0 +1,215 @@
+# 构建、校验、目录结构与刷入指南
+
+[返回 README](../README.md)
+
+本文档提供仓库目录说明、WSL2 Ubuntu 22.04 编译与自动化校验步骤，以及将构建产物刷入设备的具体方式。
+
+## 1. 目录结构
+
+```text
+.
+├── .github/workflows/
+│   └── build.yml         # GitHub Actions Ubuntu 24.04 + LLVM-14 自动构建与 Draft Release 工作流
+├── config/devices/
+│   ├── qcom_dxe_guids.json       # 跨机型共享的高通闭源 DXE 驱动目录名与 FILE_GUID 注册表
+│   └── <soc>/<device>.json       # 声明式设备构建、固件提取基线、OEM 能力与自动化校验配置
+├── docs/                 # 分类技术文档
+├── src_overlay/          # 覆盖至 mu_aloha_platforms 的平台配置、源码修改、补丁与设备 DXE
+│   ├── Platforms/
+│   │   ├── AndromedaPkg/ # FB 3x 字体、开源 HII FontDxe、SimpleFbDxe D-Cache flush、BDS 直通 LinuxLoader
+│   │   ├── PakalaPkg/    # SM8750 平台包与 Device/<vendor>-<model>/ 设备目录
+│   │   └── QcomModulePkg/# Core（LinuxLoader / Fastboot UI / TrailingBoot）与 OemPlatformLib
+│   ├── Silicon/QC/Sm8750/
+│   └── build_cfg/        # 上游 PostBuild.py 使用的 SoC 打包参数
+├── scripts/
+│   ├── setup_wsl_env.sh          # 初始化并校验锁定上游提交、关键子模块、NuGet 与 Python 3.11 依赖
+│   ├── init_mu_submodules.sh     # 浅克隆锁定提交的 mu_aloha_platforms 与 15 个必需子模块（跳过冗余嵌套历史）
+│   ├── requirements.lock.txt     # 锁定的 Python 3.11 依赖版本清单
+│   ├── device_config.py          # 解析并导出 config/devices/<soc>/<device>.json 配置
+│   ├── build.sh                  # 统一构建派发器（解析目标列表、校验冲突、串行调度设备与 OTA 模块、日志留存）
+│   ├── build_device.sh           # 单设备固件构建脚本（同步 src_overlay、BootShim、镜像打包与 update.json）
+│   ├── generate_update_json.py   # 读取 VERSION、提交计数与镜像 SHA-256 生成 update.json
+│   ├── package_release.py        # 按设备配置整理 dist 发布目录并打包 _intermediates.zip
+│   ├── gpt_tool.py               # LUN4 GPT4 解析、CRC32 校验修复、差异比对与零空洞更名（noavb-rename / restore）工具
+│   ├── no_avb_preinit.c          # 独立 AArch64 预初始化助手（用于 NO_AVB 场景二阶段 fstab 绑定）
+│   ├── verify_rebuilt_images.py  # 按设备配置驱动的多维度校验脚本（Core + OEM 能力矩阵 + 硬件补丁）
+│   ├── verify_oem_rot.py         # 在线/离线校验 OEM RoT、FRS devinfo 状态与 KMKD 密钥链
+│   ├── extract_logfs.py          # 从导出的 logfs 镜像提取启动与内核崩溃日志
+│   ├── firmware_archive.py       # 从 .tgz/.tar.*/.zip 线刷包按需快速提取轻量镜像（跳过 super.img 与整包解压）
+│   ├── payload_extract.py        # 基于 HTTP Range 流式从远程/本地 Android A/B OTA payload 卡刷包按需提取分区或最小种子输入
+│   ├── extract_dxe.py            # 按设备 JSON 与 DXE.dsc.inc/DXE.inc 声明统一提取修补原厂 DXE、校验哈希并支持导出最小种子包
+│   ├── unpack_and_extract.py     # 参考/固件解包与新机移植探查工具
+│   └── sahara_900e_dump.py       # 900E Sahara 内存转储脚本
+└── README.md
+```
+
+## 2. 构建与校验（WSL2 Ubuntu 22.04）
+
+完整 EDK2 源码树与编译中间产物保留在 WSL2 ext4 工作区，构建脚本会自动同步 `src_overlay/` 并按 AOSP 风格的产品/目标层级回写至 `output/`：
+
+```text
+output/
+├── logs/
+│   └── <run_id>/                            # build.sh 每次派发的各目标完整构建日志
+├── target/
+│   ├── common/
+│   │   └── pabl_ota_bridge.zip
+│   └── product/
+│       └── <soc>/<device>/<variant>/        # 默认 sm8750/lenovo-tb522/nosb_debug/
+│           ├── images/
+│           │   └── uefi_tb522_nosb_v4.img
+│           ├── intermediates/
+│           │   ├── SM8750_EFI_TB522_NOSB.fd
+│           │   ├── tb522_sm8750_mojito.dtb
+│           │   └── verification_report.json
+│           └── update.json
+└── dist/
+    └── <soc>/<device>/                      # 执行 package_release.py 后生成的精简发布包
+```
+
+统一构建入口 `scripts/build.sh` 为构建派发器，通过逗号分隔的 `--target <t1,t2,...>` 串行调度具体目标，底层分别调用 `scripts/build_device.sh --device <soc>/<device>`（设备固件）与 `android_ota/build_module.sh`（OTA 模块）：
+
+- 支持的目标：具体设备 `<soc>/<device>`、`ota_module`、`all_devices`（全部已建档设备）与 `all`（全部设备 + `ota_module`）。未传入目标或目标列表为空时仅显示帮助信息，不会自动触发全量构建。
+- 冲突校验与执行顺序：`all` 与任意其他目标同时出现或 `all_devices` 与具体设备同时出现时直接返回退出码 1 并提示冲突；实际构建始终先串行构建设备固件，最后构建 `ota_module`（`ota_module` 固定执行全量干净构建）。
+- 常用参数：`--clean`（默认）/ `--incremental`（仅作用于设备目标，`ota_module` 始终为 `CLEAN`）、`--dry-run`（展平 `all` / `all_devices` 并以极简对齐表格预览执行计划）、`--quiet`（抑制内部编译日志上屏，完整历程写入 `output/logs/<run_id>/`，仅在非零退出时输出尾部日志与日志路径）、`--fail-fast`（默认，遇错即停）/ `--ignore-errors`（编完全部目标后汇总失败项并以退出码 1 结束）、`--list-targets` 与 `-h` / `--help`。
+- 如需绕过派发器直接调试单机固件，亦可直接调用 `scripts/build_device.sh --device <soc>/<device> [--clean | --incremental]`（保留 `BUILD_SOC`、`TARGET_DEVICE`、`BUILD_TARGET`、`BUILD_FLAVOR`、`BUILD_VARIANT`、`GENERATE_UPDATE_JSON`、`EXPORT_PATCH` 等环境变量）。
+
+```bash
+# 1. 首次初始化 WSL2 构建环境（克隆 mu_aloha_platforms、安装 Python 3.11 依赖与 nuget）
+bash scripts/setup_wsl_env.sh
+
+# 2. 查看全部可用构建目标
+bash scripts/build.sh --list-targets
+
+# 3. 预览解析后的构建计划（不实际编译）
+bash scripts/build.sh --target all --incremental --dry-run
+
+# 4. 提取锁定基线原厂 DXE 缓存中间件并干净构建指定设备（可选逗号追加 ota_module）
+python3 scripts/extract_dxe.py --device sm8750/lenovo-tb522 --firmware <path_to_TB522_Readback_or_ROM> --skip-if-cached
+bash scripts/build.sh --target sm8750/lenovo-tb522 --clean
+# 一次串行构建全部设备固件与 OTA 模块（静默模式，完整日志写入 output/logs/）：
+bash scripts/build.sh --target all --clean --quiet
+# 仅构建 Android OTA Bridge 模块：
+bash scripts/build.sh --target ota_module
+
+# 日常增量开发编译可使用（切换同包下的不同设备时会自动清理 Build/<Pkg> 缓存）：
+bash scripts/build.sh --target sm8750/lenovo-tb522 --incremental
+
+# 5. 校验生成的镜像、OEM 能力边界与硬件补丁（需确认输出 ALL VERIFICATION CHECKS PASSED.）
+python3 scripts/verify_rebuilt_images.py
+python3 scripts/verify_rebuilt_images.py --device-spec sm8750/lenovo-tb522
+python3 scripts/verify_rebuilt_images.py --all-built
+
+# 6. 可选：按设备配置归档产物到 output/dist/<soc>/<device>/
+python3 scripts/package_release.py --device-spec sm8750/lenovo-tb522 --generate-update-json
+```
+
+在 Windows 侧亦可直接调用 WSL2 触发构建、校验与打包：
+
+```powershell
+wsl -d Ubuntu-22.04 -e bash <WSL_REPO_ROOT>/scripts/build.sh --target sm8750/lenovo-tb522 --clean
+python scripts/verify_rebuilt_images.py --all-built
+python scripts/package_release.py --device-spec sm8750/lenovo-tb522 --generate-update-json
+```
+
+### 编译期自动生成的中间源码与 `build_device.sh` 流水线阶段
+
+每次设备固件构建均由 `scripts/build_device.sh`（通过 `scripts/build.sh --target ...` 派发或直接调用）从仓库 `src_overlay/` 覆盖同步到 WSL2 ext4 工作区 `$WORK_DIR/mu_aloha_platforms/`：
+
+- `src_overlay/Platforms/QcomModulePkg/`：先以 `$WORK_DIR/clo_abl_edk2/QcomModulePkg/` 为 CLO 基线并恢复 `$WORK_DIR/mu_libufdt`，再用 `src_overlay/Platforms/QcomModulePkg/` 覆盖。
+- `src_overlay/Silicon/QC/Sm8750/`：`--clean` 时按设备 JSON 的 `silicon_seed_from`（如 `Silicon/QC/Sm8850/QcomPkg`）播种后再覆盖。
+- `src_overlay/patches/` 例外：已加入 `.gitignore` 并在同步时被 `--exclude=patches` 排除；`scripts/build_device.sh` 步骤 `[2/6]` 默认跳过导出（`EXPORT_PATCH=0`），仅在手动指定 `EXPORT_PATCH=1` 时对比 `$WORK_DIR/clo_abl_edk2/QcomModulePkg` 与 `$WORK_DIR/mu_aloha_platforms/Platforms/QcomModulePkg` 反向导出至 `src_overlay/patches/qcom_fastboot_esp_menu.patch`。
+- `extracted/<soc>/<device>/` 本地未追踪提取缓存（可选）：已加入 `.gitignore`。当通过统一提取脚本 `scripts/extract_dxe.py --device <soc>/<device>`（支持传入原厂 `.tgz`/`.zip` 线刷包、远程 HTTP(S) 或本地 Android A/B OTA `payload.bin` 卡刷包、9008 分区读回目录或通过 `--export-seed` 导出的最小未打补丁种子包，并配合 `--skip-if-cached`）按锁定基线生成本地 DXE 与 Android 设备树缓存中间件后，`scripts/build_device.sh` 步骤 `[1/6]` 会在同步 `src_overlay/` 之后自动将其叠加至 `$WORK_DIR/mu_aloha_platforms/Platforms/<Pkg>/Device/<device>/`（排除 `.extract_stamp.json` 等元数据），从而跳过重复提取以加速编译。当需要从限速 CDN 托管的全量卡刷包（`ota_full-*.zip`）流式提取镜像或直接喂给种子生成器时，亦可使用 `scripts/payload_extract.py`（默认启用并发分块 HTTP Range 与稀疏 `vendor_boot` DTB 读取，仅拉取数 MiB 即可完成种子输入提取与 SHA-256 校验）。
+
+以下中间源码在编译期由 `scripts/build_device.sh` 自动生成，请勿手改。除 `PablI18nIds.h` / `PablI18nData.h` 外，其余均直接写入 `$WORK_DIR` 且不回写 `src_overlay/`（已在 `.gitignore` 中忽略）：
+
+| 阶段 | 输入 / 生成脚本 | 产物与去向 |
+| --- | --- | --- |
+| `[0/6]` | — | 上游提交校验 |
+| `[0.5/6]` | `scripts/no_avb_preinit.c` | 编译为 `$WORK_DIR/no_avb_preinit.elf` 与 `NoAvbPreInitBlob.h.tmp` -> `$WORK_DIR/mu_aloha_platforms/Platforms/QcomModulePkg/Library/BootLib/NoAvbPreInitBlob.h` |
+| `[0.6/6]` | `VERSION` + Git 提交计数/SHA | `FastbootVersionInfo.h.tmp` -> `$WORK_DIR/mu_aloha_platforms/Platforms/QcomModulePkg/Library/BootLib/FastbootVersionInfo.h`（宿主机模拟器另在 `tools/fastboot_ui_sim/build/gen_include/` 生成副本） |
+| `[0.7/6]` | `src_overlay/Platforms/QcomModulePkg/Resources/pabl_i18n.json` + `scripts/gen_pabl_i18n.py` | `src_overlay/Platforms/QcomModulePkg/Include/Library/PablI18nIds.h` 与 `Library/PablI18nLib/PablI18nData.h`（随 `src_overlay/` 同步入 `$WORK_DIR`） |
+| `[0.75/6]` | 设备 JSON（可选 `no_avb_vbh`）+ `scripts/gen_noavb_vbh_header.py` | `NoAvbStockVbh.h.tmp` -> `$WORK_DIR/mu_aloha_platforms/Platforms/QcomModulePkg/Library/avb/NoAvbStockVbh.h` |
+| `[0.8/6]` | `Resources/fastboot_help.json` + `FastbootCmds.c` / `OemPlatformLib*.c` + `oem_profile` + `scripts/gen_fastboot_oem_help.py` | `FastbootOemHelpGen.h.tmp`（含 `CmdOemHelp()` 与机型裁剪帮助表）-> `$WORK_DIR/mu_aloha_platforms/Platforms/QcomModulePkg/Library/FastbootLib/FastbootOemHelpGen.h` |
+| `[1/6]` | — | 同步 `src_overlay/`（及可选的本地 `extracted/<soc>/<device>/` 提取缓存）并将上述临时头文件写入 `$WORK_DIR` |
+| `[2/6]` | — | 可选导出 `qcom_fastboot_esp_menu.patch`（默认跳过，`EXPORT_PATCH=1` 启用） |
+| `[3/6]`~`[6/6]` | — | 子模块 / BaseTools / BootShim / Stuart 编译并打包 BootImg v4 镜像回写 `output/target/product/<soc>/<device>/<variant>/{images,intermediates}/` |
+| `[7/7]` | — | 按设备配置生成 `update.json` |
+
+`ota_module` 目标由 `scripts/build.sh` 独立派发至 `android_ota/build_module.sh` 执行全量编译、主机单元测试并同步产物至 `output/target/common/pabl_ota_bridge.zip`。
+
+## 3. 刷入与测试
+
+> [!IMPORTANT]
+> 操作前必须先备份原厂 `boot` 分区与 LUN4 `gpt_main4` 分区表，如果更换了 `abl` 固件则需要一同备份。如有可能，进行全分区备份。
+>
+> 若已启用尾随内核共存布局并希望在不覆盖内核的情况下更新 Post-ABL Fastboot，请使用 `fastboot flash pabl_fb`；在 PABL-FB 内 `fastboot flash boot` 与 `fastboot erase boot` 会自动保护前段固件并重定向至尾随内核区，如需整分区覆盖或恢复完整原厂镜像，请使用 `fastboot flash raw_boot`。
+>
+> 在相同系统版本与安全补丁级别的槽位上，原厂 Android 与当前版 PABL-FB 之间的双向切换与回退均已支持保留 `/data` 用户数据（还原原厂 LUN4 GPT 时请确认活动槽位与目标系统一致；改动引导分区前仍建议提前备份个人数据）。
+
+> [!CAUTION]
+> **在 EDL（9008）模式下操作时，务必确认只写入当前活动槽位的 `boot_a` 或 `boot_b` 分区；误刷或误擦除 XBL、ABL、GPT 等关键引导分区，或在未备份的情况下破坏设备唯一出厂分区，可能导致设备永久变砖或不可逆损坏。**
+
+### 通过 EDL（9008）刷入
+
+进入高通 9008 下载模式后，使用 EDL 刷机工具将 `output/target/product/sm8750/lenovo-tb522/nosb_debug/images/uefi_tb522_nosb_v4.img` 写入当前活动槽位的 `boot_a` 或 `boot_b` 分区即可。
+
+### 在本 Fastboot 内直接更新
+
+若设备当前已经运行本项目的 Post-ABL Fastboot 界面，且槽位尾随区已刷入 Android/Linux 内核（`kernel_boot`），请使用 `pabl_fb` 仅就地更新前段固件并保留尾随内核：
+
+```powershell
+fastboot flash pabl_fb output/target/product/sm8750/lenovo-tb522/nosb_debug/images/uefi_tb522_nosb_v4.img
+```
+
+如需覆盖整个 `boot` 分区（例如彻底还原原厂完整 `boot.img` 或覆盖未安装 PABL-FB 的槽位）：
+
+```powershell
+fastboot flash raw_boot <stock_boot.img>
+```
+
+## 4. LUN4 GPT4 解析、修复与零空洞更名布局（`gpt_tool.py`）
+
+仓库与 Release 均随附零外部依赖的 `gpt_tool.py`（位于 `scripts/gpt_tool.py`）。工具用于校验、比对、修复损坏的 Header/Array CRC32，并基于用户从本机导出的原厂 `gpt_main4.bin` 现场生成适配自身硬件 LBA 布局的零空洞更名 GPT4（`noavb-rename` 模式：将 `vbmeta_a` 更名为 `xbmeta_a` 并设为非活动 `TypeGUID`，若存在 `pvmfw_a`/`pvmfw_b` 则分别更名为 `qvmfw_a`/`qvmfw_b`；保持连续表项索引与 `vbmeta_b` 不变，彻底规避高通原厂 ABL `PatchGpt` / `UpdatePartitionAttributes` 遇到中间全零空洞时的截断与索引漂移变砖缺陷）；同时也支持 `restore` 模式无损还原为原厂分区名，以及直接解析未展开 `last_parti` 的产线原厂 `gpt_main4.bin` 模板：
+
+- 通过 `--fastboot-both` 可直接生成小米/高通原厂 Fastboot（`fastboot flash partition:4`）原生接受的 45,056 字节双端 `Fastboot_GPT_both4_<A|B>.bin`（无中间空洞，可安全通过原厂 Fastboot 在不擦除 LUN 数据的前提下自动展开 `last_parti`）。
+- 通过 `--patch-xml` 可传入高通 `patch4.xml` 或回读 `rawprogram4.xml`（若 XML 含具体数值则自动检测并填充 LUN4 总扇区数；若为带 `NUM_DISK_SECTORS` 符号占位符的产线 `patch4.xml` 且输入尚未展开，工具会自动校验偏移与 CRC 规则兼容性，并一并生成配套 `Both_GPT_backup4_*.bin`、仅含主备表写入项的 `rawprogram4_gpt_<A|B>.xml` 以及仅含 `DISK` 修补项的 `patch4_disk.xml` 供 9008 使用）。
+- 旧版打洞布局用户升级：已使用旧版删去 `vbmeta_a` / `pvmfw_a` / `pvmfw_b` 空洞布局的设备，安装新版 `pabl_ota_bridge.zip` 时会由 `customize.sh` 自动备份原 GPT4 并迁移至零空洞更名布局，也可随时在 Android 执行 `pabld migrate-gpt --apply` 或在 PABL-FB 执行 `fastboot oem migrate-gpt`。
+
+```powershell
+# 查看分区表概览、CRC 状态、布局分类（stock / noavb-rename / legacy-hole）、当前活动槽位与关键分区 LBA
+python scripts/gpt_tool.py inspect stock_gpt_main4.bin
+
+# 校验签名、双端 CRC32、LBA 边界、无重叠、无中段全零空洞以及 A/B TypeGUID 一致性
+python scripts/gpt_tool.py verify stock_gpt_main4.bin
+
+# 推荐（Xiaomi/Qualcomm 原厂 Fastboot 免 9008 刷写）：生成 45056B 零空洞更名双端 gpt_both4（按当前活动槽刷入对应 A 或 B）
+python scripts/gpt_tool.py patch gpt_main4_original.bin --both --fastboot-both --out-dir patched_gpt
+fastboot flash partition:4 patched_gpt/Fastboot_GPT_both4_B.bin
+
+# 9008/EDL 刷写：传入符号版 patch4.xml 时自动生成成对 main/backup 分区表、rawprogram4_gpt_*.xml 与 patch4_disk.xml
+python scripts/gpt_tool.py patch gpt_main4_original.bin --both --patch-xml patch4.xml --out-dir patched_gpt
+
+# 若输入为真机已展开的 gpt_main4.bin（或附带 --disk-sectors / 回读 rawprogram4.xml），生成可直接单刷的 main/backup
+python scripts/gpt_tool.py patch stock_gpt_main4.bin --both --with-backup --out-dir patched_gpt
+
+# 将零空洞更名 GPT 无损还原回原厂分区名（xbmeta_a -> vbmeta_a, qvmfw_a/b -> pvmfw_a/b）
+python scripts/gpt_tool.py patch renamed_gpt_main4.bin --mode restore -o restored_stock_gpt_main4.bin
+
+# 仅修复手改分区表后的 CRC32（若为未展开 last_parti 的产线模板可附加 --disk-sectors）
+python scripts/gpt_tool.py patch broken_gpt_main4.bin --mode fix-crc -o fixed_gpt_main4.bin
+```
+
+> [!CAUTION]
+> **刷入通过 `gpt_tool.py` 或模板生成的 GPT 前，务必先使用 `verify` 确认无重叠或越界错误并完整备份原厂 GPT；严禁将未展开 `last_parti` 的产线 `gpt_main4` 脱离配套 `gpt_backup4` 与 `patch4_disk.xml` 单独强刷进 9008，也严禁在 EDL 模式下刷入与当前 UFS Boot LUN（Slot A 对应 LUN 1 / `xbl_a`，Slot B 对应 LUN 2 / `xbl_b`）不匹配的槽位分区表，否则会导致设备无法启动或需要完整 9008 线刷救援甚至造成不可逆损坏。**
+
+## 5. GitHub Actions 自动构建与 Draft Release
+
+多设备自动构建、校验、模块打包与 Draft Release 由 [.github/workflows/build.yml](../.github/workflows/build.yml) 定义。触发输入参数、工具链与上游版本锁定、缓存策略以及产物汇总逻辑均以该 YAML 为准：
+
+- `prepare` -> `build`（并行矩阵，默认选取 `release.generate_update_json=true` 的机型）与 `build-module`（Android OTA Bridge）全部通过后，`draft-release` 会按输入选项创建 Git Tag、汇总多设备产物与 `update.json` 并发布 Draft Release。
+- `mu_aloha_platforms` 与关键子模块缓存：`prepare` 在 `has_targets=true` 时通过 `actions/cache/restore@v4`（`lookup-only: true`）检查键为 `mu-aloha-submods-<MU_ALOHA_COMMIT>-<hash(scripts/init_mu_submodules.sh)>` 的只读开源缓存；仅在未命中时运行 `scripts/init_mu_submodules.sh` 对 9 个顶层子模块与 6 个 `MU_BASECORE` 一级子模块执行非递归 `--depth 1` 浅克隆并提前 `save`（不含 `stuart_update` 的 `CryptoPkg/Binaries`、`Build/`、`src_overlay/` 及私有固件种子），各并行 `build` 矩阵 job 仅执行 `actions/cache/restore@v4` 复原该干净树并直接跳过 `stuart --setup`。
+- 闭源固件种子拉取：已移除仓库内闭源 `Binaries/` 追踪并声明 `firmware_extract` 的机型，会在 `build` 矩阵中通过 Actions Secret `FW_SEED_GH_TOKEN`（仅对私有种子仓库具备 `Contents: Read-only` 权限的 Fine-grained PAT）从私有种子仓库 Release（可通过 Repository Variables `FW_SEED_REPO` 与 `FW_SEED_TAG` 覆盖，默认 `<owner>/post-abl-fastboot-seeds` 与 `seeds-v1`；可选通过 `FW_SEED_PASSPHRASE` 解密 `.enc` 种子包）下载通过 `scripts/extract_dxe.py --export-seed` 导出的最小未打补丁种子归档（`seed_asset`），并在临时目录完成 SHA-256 强校验与补丁提取后立即销毁种子副本，不写入 `actions/cache`；未配置 `FW_SEED_GH_TOKEN` 的外部 Fork 在 `create_draft_release=false` 且未显式指定 `devices` 时会自动跳过需种子的固件矩阵并继续构建 `build-module` 等纯开源组件。
+- 本地种子生成与发布助手：维护人员可使用 `scripts/publish_seed.py --device <soc>/<device> --firmware <本地线刷包/目录或远程 OTA payload URL>` 串联导出、临时目录回验、`gh release upload --clobber` 上传、LF 规范化更新 `SHA256SUMS.txt`、远端资产复核与可选 `--trigger-build` 触发单机型云端构建测试。脚本仅复用本机已登录的 `gh` CLI 会话（不接受也不保存任何 token），默认从 `origin` 推导 `<owner>/post-abl-fastboot-seeds@seeds-v1`，支持 `--dry-run` 预演、`--encrypt`（经 `FW_SEED_PASSPHRASE` 或交互输入加密）与退出自动清理临时文件。
+- 若在 `main` 分支触发并启用 `sync_update_json`，需提前在仓库 Settings -> Actions -> General 中允许工作流创建 Tag、Release 并写入分支，且 `main` 分支保护未拦截 `github-actions[bot]`。
+- 版本更新日志约定（`docs/changelog/<tag>.md`）：触发工作流且手动填写 `tag_name`（不含 `/`）时，若仓库中存在同名文件 `docs/changelog/<tag>.md`，`draft-release` 会将其内容置于 Draft Release 正文顶部（位于 `Automated CI Build` 元数据与 SHA-256 之前），并通过 `--changelog-url` 将 `update.json` 顶层 `changelog` 指向 `https://raw.githubusercontent.com/<repo>/<tag>/docs/changelog/<tag>.md`（供 KernelSU / APatch 管理器拉取纯 Markdown）；使用自动生成 tag（`vYYYY.MM.DD-<short_sha>`）或文件不存在时跳过注入，顶层 `changelog` 回退到 `main/README.md`。`pabl_fb.changelog` 与 `devices.<spec>.changelog` 始终保持指向对应的 GitHub Release 页面。触发带手动 `tag_name` 的 CI 前需先将该 changelog 文件提交并推送到目标分支。

@@ -1,0 +1,40 @@
+# Local proprietary firmware dumps, extracted binaries, and debug captures
+/TB522_Readback_+2/
+/ramdump_900e/
+/extracted/
+/extracted_*/
+/extracted_tb522/
+/unpacked_uefi_app/
+/uefi_app.img
+*.img
+/logfs_out
+/seeds/
+/reference_from_other_vendors/
+# Generated build artifacts
+/output/
+/android_ota/build/
+/android_ota/output/
+/tools/fastboot_ui_sim/build/
+/tools/fastboot_ui_sim/sim_config.local.json
+/src_overlay/patches/
+/src_overlay/Platforms/QcomModulePkg/Library/BootLib/FastbootVersionInfo.h
+/src_overlay/Platforms/QcomModulePkg/Library/BootLib/NoAvbPreInitBlob.h
+/src_overlay/Platforms/QcomModulePkg/Library/avb/NoAvbStockVbh.h
+/src_overlay/Platforms/QcomModulePkg/Library/FastbootLib/FastbootOemHelpGen.h
+/src_overlay/Platforms/PakalaPkg/Device/lenovo-tb522/Binaries/
+/src_overlay/Platforms/PakalaPkg/Device/lenovo-tb522/DeviceTreeBlob/Android/android-tb522.dtb
+/src_overlay/Platforms/PakalaPkg/Device/xiaomi-dada/Binaries/
+/src_overlay/Platforms/PakalaPkg/Device/xiaomi-dada/DeviceTreeBlob/Android/android-dada.dtb
+/src_overlay/Platforms/PakalaPkg/Device/xiaomi-haotian/Binaries/
+/src_overlay/Platforms/PakalaPkg/Device/xiaomi-haotian/DeviceTreeBlob/Android/android-haotian.dtb
+/src_overlay/Platforms/PakalaPkg/Device/xiaomi-warsaw/Binaries/
+/src_overlay/Platforms/PakalaPkg/Device/xiaomi-warsaw/DeviceTreeBlob/Android/android-warsaw.dtb
+/src_overlay/Platforms/WaipioPkg/Device/xiaomi-mayfly/Binaries/
+/src_overlay/Platforms/WaipioPkg/Device/xiaomi-mayfly/DeviceTreeBlob/Android/android-mayfly.dtb
+
+# Python / build temporary artifacts
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db

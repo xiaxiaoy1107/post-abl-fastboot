@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PABL-FB OTA Bridge</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+  body { font-family: monospace; font-size: 13px; background: #efefef; color: #111; margin: 10px; }
+  .hdr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 2px solid #333; padding-bottom: 6px; margin: 0 0 8px 0; }
+  .hdr img.logo { width: 56px; height: 56px; flex: 0 0 auto; border: 1px solid #333; display: block; image-rendering: pixelated; }
+  .hdr-text { min-width: 0; flex: 1 1 200px; }
+  .hdr-text h1 { font-size: 16px; margin: 0; border: 0; padding: 0; }
+  .hdr-text .tagline { font-size: 11px; color: #555; margin-top: 2px; }
+  .hdr-lang { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: 0 0 auto; font-size: 12px; }
+  .box { background: #fff; border: 1px solid #888; padding: 8px 10px; margin-bottom: 10px; }
+  .box h2 { font-size: 14px; margin: 0 0 6px 0; background: #ddd; padding: 3px 6px; border: 1px solid #aaa; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; word-break: break-all; }
+  th { width: 34%; background: #f7f7f7; }
+  input[type=text], input[type=number], input[type=file] { font-family: monospace; font-size: 12px; padding: 3px 5px; border: 1px solid #777; box-sizing: border-box; max-width: 100%; }
+  select { font-family: monospace; font-size: 12px; padding: 3px 5px; border: 1px solid #555; background: #e4e4e4; color: #111; }
+  button { font-family: monospace; font-size: 12px; padding: 4px 8px; margin: 2px 4px 2px 0; cursor: pointer; background: #e4e4e4; border: 1px solid #555; }
+  button:active { background: #ccc; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  pre { background: #111; color: #0f0; padding: 8px; overflow-x: auto; font-size: 12px; margin: 6px 0 0 0; white-space: pre-wrap; word-break: break-all; }
+  #plugin_install_pre { max-height: 280px; overflow-y: auto; }
+  .ok { color: #070; font-weight: bold; }
+  .warn { color: #b50; font-weight: bold; }
+  .err { color: #b00; font-weight: bold; }
+  .row { margin: 5px 0; }
+  .sub { border-top: 1px dashed #ccc; padding-top: 6px; margin-top: 6px; }
+  .file-picker-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  .file-picker-row input[type=text] { flex: 1 1 220px; min-width: 0; }
+  .file-status { font-size: 11px; margin-top: 4px; color: #555; word-break: break-all; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 10px; box-sizing: border-box; }
+  .plugin-backdrop { z-index: 9950; }
+  .plugin-modal-box { max-width: 760px; max-height: 90vh; }
+  .plugin-iframe { width: 100%; height: 70vh; border: 1px solid #bbb; background: #fff; }
+  .plugin-field { border-bottom: 1px dashed #ddd; padding: 6px 0; }
+  .plugin-field:last-child { border-bottom: 0; }
+  .plugin-field label { display: block; font-weight: bold; margin-bottom: 3px; }
+  .plugin-field-desc { font-size: 11px; color: #555; margin-bottom: 4px; }
+  .modal-box { background: #fff; border: 2px solid #333; width: 100%; max-width: 680px; max-height: 86vh; display: flex; flex-direction: column; padding: 8px 10px; box-sizing: border-box; }
+  .modal-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #ddd; border: 1px solid #aaa; padding: 4px 6px; margin-bottom: 6px; }
+  .modal-hdr b { font-size: 13px; }
+  .modal-hdr button { margin: 0; }
+  .modal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
+  .modal-bar button { margin: 0; }
+  .modal-path { background: #f5f5f5; border: 1px solid #ccc; padding: 3px 6px; font-size: 12px; word-break: break-all; margin-bottom: 4px; }
+  .modal-meta { font-size: 11px; color: #555; margin-bottom: 6px; }
+  .modal-list { border: 1px solid #bbb; overflow-y: auto; flex: 1 1 auto; min-height: 180px; background: #fafafa; }
+  .modal-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #e5e5e5; cursor: pointer; font-size: 12px; word-break: break-all; }
+  .modal-item:last-child { border-bottom: 0; }
+  .modal-item:hover, .modal-item:active { background: #e8f1ff; }
+  .modal-item-name { flex: 1 1 auto; min-width: 0; }
+  .modal-item-dir { font-weight: bold; color: #0b4a8b; }
+  .modal-item-info { flex: 0 0 auto; color: #666; font-size: 11px; white-space: nowrap; }
+  .modal-empty { padding: 14px 8px; text-align: center; color: #666; font-size: 12px; }
+  .banner-info { background: #eef6ff; border: 1px solid #4a86c8; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
+  .banner-info .banner-body { flex: 1 1 auto; line-height: 1.45; }
+  .banner-info .banner-close { flex: 0 0 auto; margin: 0; }
+  .banner-warn { background: #fff8e6; border: 1px solid #d48806; border-left: 4px solid #b50; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
+  .banner-warn .banner-body { flex: 1 1 auto; line-height: 1.45; }
+  .banner-warn .banner-close { flex: 0 0 auto; margin: 0; }
+  .license-backdrop { z-index: 10050; background: rgba(0,0,0,0.65); }
+  .license-box { max-width: 620px; border: 2px solid #8b1a1a; }
+  .license-hdr { background: #fbeaea; border: 1px solid #c97a7a; color: #7a0e0e; }
+  .license-body { overflow-y: auto; flex: 1 1 auto; padding: 4px 2px; line-height: 1.55; font-size: 12px; }
+  .license-alert { background: #fff6e6; border: 1px solid #d48806; border-left: 4px solid #b00; padding: 8px 10px; margin: 0 0 8px 0; color: #222; font-weight: bold; }
+  .license-list { margin: 0 0 8px 0; padding-left: 18px; }
+  .license-list li { margin-bottom: 6px; }
+  .license-link-row { background: #f5f5f5; border: 1px solid #ccc; padding: 5px 8px; font-size: 12px; word-break: break-all; }
+  .license-footer { border-top: 1px solid #ccc; padding-top: 8px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .license-hint { font-size: 11px; color: #555; flex: 1 1 200px; }
+  .license-close-btn { margin: 0; font-weight: bold; padding: 5px 12px; }
+  .footer-bar { background: #fff; border: 1px solid #888; padding: 6px 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #444; }
+  .footer-bar button { margin: 0; }
+  a { color: #00e; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <img class="logo" src="logo.svg" width="56" height="56" data-i18n-alt="header.logoAlt" alt="PABL-FB Logo">
+  <div class="hdr-text">
+    <h1 data-i18n="header.title">PABL-FB OTA Bridge</h1>
+    <div class="tagline" data-i18n="header.tagline">The Fastboot runs after your stock ABL</div>
+  </div>
+  <div class="hdr-lang">
+    <label for="lang_select" data-i18n="header.langLabel">Language:</label>
+    <select id="lang_select" data-i18n-aria-label="header.langAria" aria-label="Select display language"></select>
+  </div>
+</div>
+<div id="ksu_restore_banner" class="banner-info" style="display:none;">
+  <div class="banner-body" data-i18n="banner.ksuNoRestoreNeeded">
+    Tip: Before installing a system update (OTA), you do not need to click "Restore Images / Uninstall" in KernelSU Manager (doing so will not break anything). This module automatically prepares a clean stock backup for updates and keeps Root after updating.
+  </div>
+  <button class="banner-close" onclick="dismissKsuBanner()" data-i18n="banner.dismissBtn">Dismiss</button>
+</div>
+<div id="vbh_warn_banner" class="banner-warn" style="display:none;">
+  <div class="banner-body" data-i18n="vbh.bannerWarn">
+    Detected disabled boot verification or a missing VBHash digest on the active ROM (common on ported or modified ROMs, causing an all-zero attestation hash). You can rebuild it in one click in the VBHash Repair card below.
+  </div>
+  <button class="banner-close" type="button" onclick="scrollToVbhCard()" data-i18n="vbh.bannerJumpBtn">Go to Repair</button>
+</div>
+<div id="env_warn" class="box warn" style="display:none;"></div>
+<div id="msg_bar" class="box" style="display:none;"></div>
+
+<div class="box">
+  <h2 data-i18n="sec1.title">1. Device &amp; Version Status</h2>
+  <table>
+    <tr><th data-i18n="sec1.device">Device</th><td id="v_device">-</td></tr>
+    <tr><th data-i18n="sec1.moduleVersion">Module Version</th><td id="v_mod">-</td></tr>
+    <tr><th data-i18n="sec1.runningPabl">Current PABL-FB</th><td id="v_pabl">-</td></tr>
+    <tr><th data-i18n="sec1.activeSlot">Active Slot</th><td id="v_slot">-</td></tr>
+    <tr><th data-i18n="sec1.pablSlots">Installed Slots</th><td id="v_slots_pabl">-</td></tr>
+    <tr><th data-i18n="sec1.pinnedPabl">PABL-FB Backup</th><td id="v_pinned">-</td></tr>
+    <tr><th data-i18n="sec1.primaryBootOs">Default Boot OS</th><td id="v_primary_os">-</td></tr>
+    <tr><th data-i18n="sec1.vbhStatus">VBHash Status</th><td id="v_vbh_state">-</td></tr>
+    <tr><th data-i18n="sec1.miscState">Boot Update Notice</th><td id="h_state">-</td></tr>
+    <tr><th data-i18n="sec1.hintLatestPabl">Latest PABL-FB</th><td id="h_pabl">-</td></tr>
+    <tr><th data-i18n="sec1.hintDismissedCode">Ignored Version</th><td id="h_dismiss">-</td></tr>
+    <tr><th data-i18n="sec1.hintLatestModule">Latest Module</th><td id="h_mod">-</td></tr>
+    <tr><th data-i18n="sec1.checkedTimestamp">Last Checked</th><td id="h_time">-</td></tr>
+  </table>
+  <div class="row">
+    <button id="btn_reload_info" onclick="reloadInfo()" data-i18n="sec1.reloadBtn">Refresh Info</button>
+    <button id="btn_reboot_pabl" onclick="rebootToPablFb()" disabled data-i18n="sec1.rebootPablBtn">Reboot to PABL-FB</button>
+    <span id="reboot_pabl_hint"></span>
+  </div>
+</div>
+
+<div class="box">
+  <h2 data-i18n="sec2.title">2. Check Updates</h2>
+  <div class="row">
+    <span data-i18n="sec2.manifestUrlLabel">Update Source URL:</span><br>
+    <input id="manifest_url" type="text" style="width:100%;" value="">
+  </div>
+  <div class="row">
+    <button onclick="saveManifestUrl()" data-i18n="sec2.saveUrlBtn">Save URL</button>
+    <button onclick="checkUpdates()" data-i18n="sec2.checkUpdatesBtn">Check Updates</button>
+  </div>
+  <table id="upd_tbl" style="display:none;">
+    <tr><th data-i18n="sec2.matchedDevice">Matched Device</th><td id="r_dev">-</td></tr>
+    <tr><th data-i18n="sec2.remoteModule">Latest Module</th><td id="r_mod">-</td></tr>
+    <tr><th data-i18n="sec2.remotePabl">Latest PABL-FB</th><td id="r_pabl">-</td></tr>
+    <tr><th data-i18n="sec2.pablSha256">SHA-256 Checksum</th><td id="r_sha">-</td></tr>
+    <tr><th data-i18n="sec2.links">Downloads</th><td id="r_links">-</td></tr>
+  </table>
+</div>
+
+<div class="box">
+  <h2 data-i18n="sec3.title">3. Update PABL-FB</h2>
+  <div class="row" id="target_policy_row">
+    Target slots: <span id="f_targets">-</span>. Updates all slots with PABL-FB while keeping your system kernel and backup intact.
+  </div>
+  <div class="row sub">
+    <b data-i18n="sec3.onlineTitle">Online Update:</b><br>
+    <button id="btn_flash_online" onclick="flashOnlinePabl()" disabled data-i18n="sec3.flashOnlineBtn">Download &amp; Update PABL-FB</button>
+    <span id="online_flash_hint" class="warn" data-i18n="sec3.onlineHintNeedCheck">Check updates first</span>
+  </div>
+  <div class="row sub">
+    <b data-i18n="sec3.localUnifiedTitle">Local Image:</b>
+    <div class="file-picker-row">
+      <input id="pabl_local_file" type="file" accept=".img,application/octet-stream" style="display:none;" onchange="onUnifiedFileInputChange('pabl', this)">
+      <button id="btn_browse_pabl" type="button" onclick="openFileBrowser('pabl')" data-i18n="ui.browseDeviceBtn">Browse Storage</button>
+      <button id="btn_pick_pabl" type="button" onclick="triggerUnifiedFilePicker('pabl')" data-i18n="ui.safFileBtn">System Picker</button>
+      <input id="pabl_local_path" type="text" placeholder="/sdcard/Download/pabl_fb_v4.img" data-i18n-placeholder="sec3.localPathPlaceholder" oninput="onUnifiedPathInput('pabl', this.value)">
+    </div>
+    <div id="pabl_file_status" class="file-status"></div>
+    <div class="row">
+      <button id="btn_flash_local" onclick="flashLocalUnified()" data-i18n="sec3.flashLocalBtn">Flash Local Image</button>
+    </div>
+  </div>
+  <pre id="flash_pre">(idle)</pre>
+</div>
+
+<div class="box">
+  <h2 data-i18n="sec4.title">4. OTA &amp; Root / Recovery Settings</h2>
+  <div class="row">
+    <b data-i18n="sec4.pinTitle">Partitions to Keep After OTA:</b>
+    <div style="margin-top:4px;">
+      <label><input type="checkbox" id="cfg_pin_abl" checked> <code>abl</code> <span id="cfg_preset_abl" class="tagline"></span></label><br>
+      <label><input type="checkbox" id="cfg_pin_xbl" checked> <code>xbl</code> <span id="cfg_preset_xbl" class="tagline"></span></label><br>
+      <label><input type="checkbox" id="cfg_pin_recovery"> <code>recovery</code> <span id="cfg_preset_recovery" class="tagline"></span></label>
+    </div>
+    <div style="margin-top:4px;">
+      <span data-i18n="sec4.pinCustomLabel">Custom partitions (comma-separated, e.g. vendor_boot,dtbo):</span><br>
+      <input id="cfg_pinned_extra" type="text" style="width:100%;" placeholder="vendor_boot,dtbo">
+    </div>
+    <div style="margin-top:4px;font-size:11px;color:#555;" data-i18n="sec4.pinHint">
+      Default: abl, xbl. Selected partitions are kept after system updates while clean stock copies are provided during OTA verification.
+    </div>
+    <table id="cfg_pinned_tbl" style="margin-top:6px;">
+      <thead>
+        <tr>
+          <th data-i18n="sec4.colPart">Partition</th>
+          <th data-i18n="sec4.colPinned">Keep Backup</th>
+          <th data-i18n="sec4.colStock">Stock Backup</th>
+          <th data-i18n="sec4.colDevice">Device</th>
+        </tr>
+      </thead>
+      <tbody id="cfg_pinned_tbody"></tbody>
+    </table>
+    <div class="row">
+      <button id="btn_capture_pinned" onclick="capturePinnedNow()" data-i18n="sec4.capturePinnedBtn">Backup Selected Partitions</button>
+    </div>
+  </div>
+
+  <div class="row sub">
+    <b data-i18n="sec4.ibRestoreTitle">Auto Backup Stock init_boot (via KernelSU):</b>
+    <div style="margin-top:4px;">
+      <label>
+        <input type="checkbox" id="cfg_ksud_restore_ib" checked>
+        <span data-i18n="sec4.ibRestoreCheck">Automatically extract a stock init_boot backup via ksud when missing (safe, keeps Root)</span>
+      </label>
+    </div>
+    <div class="row" id="cfg_ib_status" style="font-size:12px;">-</div>
+    <div class="row">
+      <button id="btn_restore_ib" onclick="restoreInitBootNow()" data-i18n="sec4.ibRestoreBtn">Extract Stock init_boot Backup Now</button>
+    </div>
+  </div>
+
+  <div class="row sub">
+    <b data-i18n="sec4.ksudPatchTitle">Keep Root After OTA:</b>
+    <div style="margin-top:4px;">
+      <label>
+        <input type="checkbox" id="cfg_ksud_patch_ota" checked>
+        <span data-i18n="sec4.ksudPatchCheck">Automatically patch the updated slot via ksud to keep Root</span>
+      </label>
+    </div>
+    <div class="row">
+      <span data-i18n="sec4.ksudKmiLabel">Kernel KMI (default: auto):</span>
+      <input id="cfg_ksud_kmi" type="text" style="width:160px;" value="auto">
+      <span id="cfg_detected_kmi" style="font-size:12px;color:#555;"></span>
+    </div>
+  </div>
+
+  <div class="row sub">
+    <button id="btn_save_policy" onclick="savePolicyConfig()" data-i18n="sec4.saveApplyBtn">Save Settings</button>
+  </div>
+
+  <div class="row sub">
+    <b data-i18n="sec4.importTitle">Import Backup / Recovery Images:</b>
+    <div id="cfg_import_status" style="font-size:12px;margin:4px 0;">-</div>
+    <div class="row">
+      <label for="imp_target" data-i18n="sec4.importTargetLabel">Import Target:</label>
+      <select id="imp_target">
+        <option value="stock_init_boot" data-i18n="sec4.optStockInitBoot">Stock init_boot</option>
+        <option value="pinned_recovery" data-i18n="sec4.optPinnedRecovery">3rd-Party Recovery</option>
+        <option value="stock_recovery" data-i18n="sec4.optStockRecovery">Stock recovery</option>
+        <option value="stock_abl" data-i18n="sec4.optStockAbl">Stock abl</option>
+        <option value="stock_xbl" data-i18n="sec4.optStockXbl">Stock xbl</option>
+      </select>
+    </div>
+    <div class="row">
+      <span data-i18n="sec4.importUnifiedTitle">Select Image File (up to 128 MiB):</span>
+      <div class="file-picker-row">
+        <input id="imp_local_file" type="file" accept=".img,application/octet-stream" style="display:none;" onchange="onUnifiedFileInputChange('imp', this)">
+        <button id="btn_browse_imp" type="button" onclick="openFileBrowser('imp')" data-i18n="ui.browseDeviceBtn">Browse Storage</button>
+        <button id="btn_pick_imp" type="button" onclick="triggerUnifiedFilePicker('imp')" data-i18n="ui.safFileBtn">System Picker</button>
+        <input id="imp_local_path" type="text" placeholder="/sdcard/Download/twrp_recovery.img" data-i18n-placeholder="sec4.importPathPlaceholder" oninput="onUnifiedPathInput('imp', this.value)">
+      </div>
+      <div id="imp_file_status" class="file-status"></div>
+      <div class="row">
+        <button id="btn_imp_apply" onclick="importImageUnified()" data-i18n="sec4.importApplyBtn">Import Image</button>
+      </div>
+    </div>
+    <pre id="import_pre">(idle)</pre>
+  </div>
+</div>
+
+<div class="box" id="vbh_card">
+  <h2 data-i18n="vbh.title">VBHash Repair (Ported / Modified ROMs)</h2>
+  <div class="row" style="font-size:12px;color:#555;" data-i18n="vbh.desc">
+    For ported or modified ROMs that disable AVB verification (causing an empty or all-zero VBHash), rebuild a valid NO_AVB metadata chain in one click while preserving your OEM Root of Trust key (/data decryption stays intact) and security patch level.
+  </div>
+  <table>
+    <tr><th data-i18n="vbh.rowStatus">Current Status</th><td id="vbh_diag">-</td></tr>
+    <tr><th data-i18n="vbh.rowRotKey">Root of Trust Key</th><td id="vbh_rot_key">-</td></tr>
+    <tr><th data-i18n="vbh.rowOsSpl">OS &amp; Security Patch</th><td id="vbh_os_spl">-</td></tr>
+    <tr><th data-i18n="vbh.rowLiveDigest">Running Digest</th><td id="vbh_live_digest">-</td></tr>
+    <tr><th data-i18n="vbh.rowPreview">Target Chain Digest</th><td id="vbh_preview">-</td></tr>
+    <tr><th data-i18n="vbh.rowBackup">Original Backup</th><td id="vbh_backup">-</td></tr>
+  </table>
+  <div class="row">
+    <button id="btn_vbh_rebuild" type="button" onclick="rebuildVbhOneShot()" disabled data-i18n="vbh.rebuildBtn">Rebuild VBHash</button>
+    <button id="btn_vbh_restore" type="button" onclick="restoreVbhOriginal()" disabled data-i18n="vbh.restoreBtn">Restore Original</button>
+    <button id="btn_vbh_reboot_sys" type="button" onclick="rebootSystemForVbh()" style="display:none;" data-i18n="vbh.rebootSysBtn">Reboot System Now</button>
+    <button id="btn_vbh_refresh" type="button" onclick="loadVbhStatus(true)" data-i18n="vbh.refreshBtn">Re-check</button>
+  </div>
+</div>
+
+<div class="box">
+  <h2 data-i18n="plugins.title">Plugins &amp; Event Hooks</h2>
+  <div class="row" style="font-size:12px;color:#555;" data-i18n="plugins.desc">Manage built-in and custom event plugins installed in this module or user data directory.</div>
+  <div class="row">
+    <button type="button" onclick="loadConfig()" data-i18n="plugins.refreshBtn">Refresh Plugins</button>
+  </div>
+  <div id="plugins_list" style="margin-top:8px;">-</div>
+  <div class="row sub">
+    <b data-i18n="plugins.installTitle">Install Plugin Package (.zip, up to 32 MiB):</b>
+    <div class="file-picker-row">
+      <input id="plugin_zip_file" type="file" accept=".zip,application/zip,application/octet-stream" style="display:none;" onchange="onUnifiedFileInputChange('plugin', this)">
+      <button id="btn_browse_plugin" type="button" onclick="openFileBrowser('plugin')" data-i18n="ui.browseDeviceBtn">Browse Storage</button>
+      <button id="btn_pick_plugin" type="button" onclick="triggerUnifiedFilePicker('plugin')" data-i18n="ui.safFileBtn">System Picker</button>
+      <input id="plugin_zip_path" type="text" placeholder="/sdcard/Download/my_plugin.zip" data-i18n-placeholder="plugins.installPathPlaceholder" oninput="onUnifiedPathInput('plugin', this.value)">
+    </div>
+    <div id="plugin_zip_status" class="file-status"></div>
+    <div class="row">
+      <button id="btn_install_plugin" type="button" onclick="installPluginZipUnified()" data-i18n="plugins.installBtn">Install Plugin ZIP</button>
+    </div>
+    <pre id="plugin_install_pre" data-i18n="plugins.installIdle">(select a plugin .zip to install)</pre>
+  </div>
+</div>
+
+<div class="box">
+  <h2 data-i18n="sec5.title">5. Status &amp; Diagnostics</h2>
+  <button onclick="refreshStatus()" data-i18n="sec5.refreshStatusBtn">Refresh Status</button>
+  <pre id="status_pre">(click Refresh Status)</pre>
+</div>
+
+<div class="footer-bar">
+  <span data-i18n="footer.licenseSummary">PABL-FB is free for personal non-commercial use only. Paid sales &amp; paid flashing services are strictly prohibited.</span>
+  <button type="button" onclick="openLicenseNoticeModal(false)" data-i18n="footer.openLicenseBtn">Software Notice</button>
+</div>
+
+<div id="license_modal" class="modal-backdrop license-backdrop" onclick="onLicenseBackdropClick(event)">
+  <div class="modal-box license-box" role="dialog" aria-modal="true" aria-labelledby="license_modal_title">
+    <div class="modal-hdr license-hdr">
+      <b id="license_modal_title" data-i18n="license.title">Software Notice &amp; Non-Commercial License</b>
+      <button id="btn_license_lang" type="button" onclick="toggleLicenseModalLang()">简体中文</button>
+    </div>
+    <div class="license-body">
+      <div class="license-alert" data-i18n="license.alertLead">
+        FREE SOFTWARE WARNING: PABL-FB and this module are 100% free for personal non-commercial use only. If you paid money for this software, a download link, a paid group, or any flashing/remote service, you encountered unauthorized resale or license infringement — keep payment &amp; chat evidence, request a refund, and report the seller on the platform immediately.
+      </div>
+      <ul class="license-list">
+        <li data-i18n="license.itemNoPaidDist">No Paid Distribution or Repackaging (LICENSE §2.4, §3.1): Selling, renting, paywalling, charging "server/maintenance/group-entry fees", demanding tips/red packets for downloads or support, repackaging/re-hosting prebuilt binaries, or bundling into commercial/paid/ad-monetized flashing tools is strictly prohibited.</li>
+        <li data-i18n="license.itemNoPaidFlash">No Paid Flashing Services or Commercial Pre-Install (LICENSE §3.2, §3.3, §3.5): All paid remote or in-store flashing, paid builds, paid porting/troubleshooting/support services are strictly banned — regardless of label ("labor fee", "remote fee", "consultation fee", "tutorial fee", etc.) or disguise as a "free bonus" bundled with paid EDL/9008 auth, unlocking, rooting, or repair orders. Pre-installing on hardware for sale or resale is also prohibited.</li>
+        <li data-i18n="license.itemPermitted">Permitted Use &amp; Official Source (LICENSE §2.1–§2.2): Free only for personal study, building, and flashing on hardware you lawfully own, or genuinely unpaid assistance for friends and family. Obtain releases only from the official repository.</li>
+        <li data-i18n="license.itemIntegrityRisk">Notice Integrity &amp; Risk (LICENSE §3.5, §7): Removing or tampering with copyright or non-commercial notices is prohibited. Continued use indicates agreement to the full LICENSE (the Chinese text prevails in case of discrepancy) and acceptance of all low-level flashing risks.</li>
+      </ul>
+      <div class="license-link-row">
+        <span data-i18n="license.fullTextLabel">Full License &amp; Official Repo:</span>
+        <a href="https://github.com/WASDDestroy/post-abl-fastboot/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="license.fullTextLink">View LICENSE on GitHub</a>
+      </div>
+    </div>
+    <div class="license-footer">
+      <span id="license_wait_hint" class="license-hint"></span>
+      <button id="btn_license_close" class="license-close-btn" type="button" onclick="closeLicenseNoticeModal()" disabled></button>
+    </div>
+  </div>
+</div>
+
+<div id="plugin_modal" class="modal-backdrop plugin-backdrop" onclick="onPluginModalBackdropClick(event)">
+  <div class="modal-box plugin-modal-box" role="dialog" aria-modal="true" aria-labelledby="plugin_modal_title">
+    <div class="modal-hdr">
+      <b id="plugin_modal_title">-</b>
+      <div>
+        <button id="btn_plugin_mode_switch" type="button" style="display:none;" onclick="switchPluginModalMode()"></button>
+        <button type="button" onclick="closePluginModal()" data-i18n="plugins.modalCloseBtn">Close</button>
+      </div>
+    </div>
+    <div id="plugin_modal_desc" class="modal-meta" style="display:none;"></div>
+    <div id="plugin_modal_form_wrap" style="overflow-y:auto;flex:1 1 auto;display:none;">
+      <div id="plugin_modal_fields"></div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btn_plugin_save" type="button" onclick="savePluginSchemaForm()" data-i18n="plugins.modalSaveBtn">Save Plugin Settings</button>
+      </div>
+    </div>
+    <div id="plugin_modal_web_wrap" style="flex:1 1 auto;display:none;">
+      <iframe id="plugin_modal_iframe" class="plugin-iframe" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+    </div>
+  </div>
+</div>
+
+<div id="fb_modal" class="modal-backdrop" onclick="onFileBrowserBackdropClick(event)">
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <div class="modal-hdr">
+      <b data-i18n="fb.title">Select Image File</b>
+      <button type="button" onclick="closeFileBrowser()" data-i18n="fb.closeBtn">Close</button>
+    </div>
+    <div class="modal-bar">
+      <button type="button" onclick="navigateFileBrowser('/storage/emulated/0/Download')" data-i18n="fb.quickDownload">Download</button>
+      <button type="button" onclick="navigateFileBrowser('/storage/emulated/0')" data-i18n="fb.quickSdcard">Internal Storage</button>
+      <button type="button" onclick="navigateFileBrowser('/data/local/tmp')" data-i18n="fb.quickTmp">/data/local/tmp</button>
+      <button id="fb_btn_up" type="button" onclick="navigateFileBrowserUp()" data-i18n="fb.upBtn">Up</button>
+      <label style="font-size:12px;margin-left:auto;display:flex;align-items:center;gap:4px;">
+        <input id="fb_show_all" type="checkbox" onchange="reloadFileBrowser()">
+        <span data-i18n="fb.showAll">Show all files</span>
+      </label>
+    </div>
+    <div id="fb_cur_path" class="modal-path">-</div>
+    <div id="fb_meta" class="modal-meta"></div>
+    <div id="fb_list" class="modal-list"></div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script>
+var PABLD_BIN = "/data/adb/modules/pabl_ota_bridge/bin/pabld";
+var STAGE_IMG = "/data/adb/pabl_ota/work/pabl_stage.img";
+var IMPORT_STAGE_IMG = "/data/adb/pabl_ota/work/import_stage.img";
+var PLUGIN_STAGE_ZIP = "/data/adb/pabl_ota/work/plugin_stage.zip";
+var KSU_BANNER_LS_KEY = "pabl_ota_dismiss_ksu_restore_banner_v1";
+var LICENSE_NOTICE_LS_KEY = "pabl_ota_license_notice_ack_v1";
+var LICENSE_NOTICE_DELAY_SEC = 10;
+var gLicenseNotice = {
+  open: false,
+  mandatory: false,
+  remaining: 0,
+  endAt: 0,
+  timerId: null
+};
+var gState = null;
+var gConfig = null;
+var gVbh = null;
+var gVbhBusy = false;
+var gRemotePabl = null;
+var gRemoteData = null;
+var gFlashing = false;
+var gRebooting = false;
+var gPolicyBusy = false;
+var gPluginInstallBusy = false;
+var gInitPromise = null;
+var gInitLoading = false;
+var gFlashLogDirty = false;
+var gImportLogDirty = false;
+var gStatusState = "idle";
+var gStatusErrorMsg = "";
+var gEnvWarnVisible = false;
+var gLastMsg = null;
+var gPickers = {
+  pabl:   { mode: "empty", file: null, localPath: "", fileElId: "pabl_local_file", pathElId: "pabl_local_path", statusElId: "pabl_file_status" },
+  imp:    { mode: "empty", file: null, localPath: "", fileElId: "imp_local_file",  pathElId: "imp_local_path",  statusElId: "imp_file_status" },
+  plugin: { mode: "empty", file: null, localPath: "", fileElId: "plugin_zip_file", pathElId: "plugin_zip_path", statusElId: "plugin_zip_status" }
+};
+var gBrowser = {
+  open: false,
+  targetKey: "",
+  extFilter: ".img",
+  onSelect: null,
+  onCancel: null,
+  curPath: "",
+  parentPath: "",
+  lastDir: "",
+  loading: false,
+  error: "",
+  data: null,
+  seq: 0
+};
+var gPluginModal = {
+  open: false,
+  pluginId: "",
+  pluginObj: null,
+  mode: "form",
+  hasSchema: false,
+  hasWebUi: false,
+  schema: null,
+  values: {},
+  nonce: ""
+};
+
+function t(key, params) {
+  return window.PablI18n.t(key, params);
+}
+
+function shQuote(s) {
+  return "'" + String(s).replace(/'/g, "'\\''") + "'";
+}
+
+function renderEnvWarn() {
+  var w = document.getElementById("env_warn");
+  if (!w) return;
+  if (gEnvWarnVisible) {
+    w.style.display = "block";
+    w.textContent = t("msg.envWarnNoKsu");
+  } else {
+    w.style.display = "none";
+    w.textContent = "";
+  }
+}
+
+function isKsuBannerDismissed() {
+  try {
+    return !!(window.localStorage && window.localStorage.getItem(KSU_BANNER_LS_KEY) === "1");
+  } catch (_) {
+    return false;
+  }
+}
+
+function shouldShowKsuBanner() {
+  if (isKsuBannerDismissed()) return false;
+  return !!(gConfig && gConfig.ksud_restore_init_boot);
+}
+
+function renderKsuBanner() {
+  var b = document.getElementById("ksu_restore_banner");
+  if (!b) return;
+  b.style.display = shouldShowKsuBanner() ? "flex" : "none";
+}
+
+function dismissKsuBanner() {
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(KSU_BANNER_LS_KEY, "1");
+    }
+  } catch (_) {}
+  renderKsuBanner();
+}
+
+function isLicenseNoticeAcked() {
+  try {
+    return !!(window.localStorage && window.localStorage.getItem(LICENSE_NOTICE_LS_KEY) === "1");
+  } catch (_) {
+    return false;
+  }
+}
+
+function stopLicenseNoticeTimer() {
+  if (gLicenseNotice.timerId !== null) {
+    clearInterval(gLicenseNotice.timerId);
+    gLicenseNotice.timerId = null;
+  }
+}
+
+function renderLicenseNoticeModal() {
+  var modal = document.getElementById("license_modal");
+  if (!modal) return;
+  modal.style.display = gLicenseNotice.open ? "flex" : "none";
+  if (document.body) {
+    document.body.style.overflow = gLicenseNotice.open ? "hidden" : "";
+  }
+  if (!gLicenseNotice.open) return;
+
+  var langBtn = document.getElementById("btn_license_lang");
+  if (langBtn) {
+    langBtn.textContent = t("license.langSwitchBtn");
+  }
+  var hintEl = document.getElementById("license_wait_hint");
+  var closeBtn = document.getElementById("btn_license_close");
+  var rem = gLicenseNotice.remaining;
+  if (rem > 0) {
+    if (hintEl) hintEl.textContent = t("license.waitHint", { sec: rem });
+    if (closeBtn) {
+      closeBtn.disabled = true;
+      closeBtn.textContent = t("license.closeWaitBtn", { sec: rem });
+    }
+  } else {
+    if (hintEl) hintEl.textContent = t("license.readyHint");
+    if (closeBtn) {
+      closeBtn.disabled = false;
+      closeBtn.textContent = t("license.closeReadyBtn");
+    }
+  }
+}
+
+function nowMonotonicMs() {
+  return (window.performance && typeof window.performance.now === "function")
+    ? window.performance.now()
+    : Date.now();
+}
+
+function openLicenseNoticeModal(mandatory) {
+  if (gLicenseNotice.open && gLicenseNotice.mandatory && !mandatory) return;
+  stopLicenseNoticeTimer();
+  var enforceDelay = !!mandatory;
+  gLicenseNotice.open = true;
+  gLicenseNotice.mandatory = enforceDelay;
+  if (enforceDelay) {
+    gLicenseNotice.remaining = LICENSE_NOTICE_DELAY_SEC;
+    gLicenseNotice.endAt = nowMonotonicMs() + LICENSE_NOTICE_DELAY_SEC * 1000;
+    gLicenseNotice.timerId = setInterval(function() {
+      var leftMs = gLicenseNotice.endAt - nowMonotonicMs();
+      var leftSec = leftMs > 0 ? Math.ceil(leftMs / 1000) : 0;
+      if (leftSec > LICENSE_NOTICE_DELAY_SEC) leftSec = LICENSE_NOTICE_DELAY_SEC;
+      if (leftSec !== gLicenseNotice.remaining) {
+        gLicenseNotice.remaining = leftSec;
+        renderLicenseNoticeModal();
+      }
+      if (leftSec <= 0) {
+        stopLicenseNoticeTimer();
+      }
+    }, 250);
+  } else {
+    gLicenseNotice.remaining = 0;
+    gLicenseNotice.endAt = 0;
+  }
+  renderLicenseNoticeModal();
+}
+
+function closeLicenseNoticeModal() {
+  if (!gLicenseNotice.open) return;
+  if (gLicenseNotice.remaining > 0) return;
+  stopLicenseNoticeTimer();
+  if (gLicenseNotice.mandatory) {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(LICENSE_NOTICE_LS_KEY, "1");
+      }
+    } catch (_) {}
+  }
+  gLicenseNotice.open = false;
+  gLicenseNotice.mandatory = false;
+  gLicenseNotice.remaining = 0;
+  gLicenseNotice.endAt = 0;
+  renderLicenseNoticeModal();
+}
+
+function onLicenseBackdropClick(ev) {
+  if (!ev || !ev.target || ev.target.id !== "license_modal") return;
+  if (gLicenseNotice.mandatory || gLicenseNotice.remaining > 0) return;
+  closeLicenseNoticeModal();
+}
+
+function toggleLicenseModalLang() {
+  var cur = window.PablI18n.getLocale();
+  var next = (cur === "zh-CN") ? "en" : "zh-CN";
+  window.PablI18n.setLocale(next, { persist: true });
+}
+
+function maybeShowFirstOpenLicenseNotice() {
+  if (!isLicenseNoticeAcked()) {
+    openLicenseNoticeModal(true);
+  }
+}
+
+function renderMsgBar() {
+  var el = document.getElementById("msg_bar");
+  if (!el || !gLastMsg) return;
+  el.style.display = "block";
+  el.className = "box " + (gLastMsg.cls || "");
+  if (gLastMsg.type === "key") {
+    el.textContent = t(gLastMsg.key, gLastMsg.params);
+  } else {
+    el.textContent = gLastMsg.text;
+  }
+}
+
+function setMsg(text, cls) {
+  gLastMsg = { type: "raw", text: text, cls: cls || "" };
+  renderMsgBar();
+}
+
+function setMsgKey(key, params, cls) {
+  gLastMsg = { type: "key", key: key, params: params, cls: cls || "" };
+  renderMsgBar();
+}
+
+function appendFlashLog(line) {
+  var pre = document.getElementById("flash_pre");
+  if (!gFlashLogDirty) {
+    pre.textContent = "";
+    gFlashLogDirty = true;
+  }
+  pre.textContent += line + "\n";
+}
+
+function renderTargetPolicy() {
+  var row = document.getElementById("target_policy_row");
+  if (!row) return;
+  var tpl = t("sec3.targetPolicy");
+  var parts = tpl.split(/(\{targets\})/g);
+  row.textContent = "";
+  for (var i = 0; i < parts.length; i++) {
+    var part = parts[i];
+    if (part === "{targets}") {
+      var span = document.createElement("span");
+      span.id = "f_targets";
+      span.textContent = gState ? targetSlotDesc(gState) : "-";
+      row.appendChild(span);
+    } else if (part) {
+      row.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+function setFlashBusy(busy) {
+  gFlashing = busy;
+  var lock = busy || gRebooting;
+  document.getElementById("btn_browse_pabl").disabled = lock;
+  document.getElementById("btn_pick_pabl").disabled = lock;
+  document.getElementById("btn_flash_local").disabled = lock;
+  updateOnlineFlashButton();
+  updateRebootButton();
+}
+
+function setInitLoadingUi(loading) {
+  gInitLoading = loading;
+  var btn = document.getElementById("btn_reload_info");
+  if (!btn) return;
+  btn.disabled = loading;
+  btn.textContent = loading ? t("sec1.loading") : t("sec1.reloadBtn");
+}
+
+function activeSlotHasPabl(st) {
+  if (!st) return false;
+  if (st.active_slot === "_a") return !!st.boot_a_has_pabl;
+  if (st.active_slot === "_b") return !!st.boot_b_has_pabl;
+  return !!(st.boot_a_has_pabl || st.boot_b_has_pabl);
+}
+
+function updateRebootButton() {
+  var btn = document.getElementById("btn_reboot_pabl");
+  var hint = document.getElementById("reboot_pabl_hint");
+  if (!btn || !hint) return;
+  if (gRebooting) {
+    btn.disabled = true;
+    hint.className = "warn";
+    hint.textContent = t("sec1.rebooting");
+    return;
+  }
+  if (!gState) {
+    btn.disabled = true;
+    hint.className = "";
+    hint.textContent = "";
+    return;
+  }
+  if (!activeSlotHasPabl(gState)) {
+    btn.disabled = true;
+    hint.className = "err";
+    hint.textContent = t("sec1.rebootNoPabl");
+    return;
+  }
+  btn.disabled = gFlashing;
+  if (gState.oneshot_action === 1) {
+    hint.className = "ok";
+    hint.textContent = t("sec1.rebootArmed");
+  } else {
+    hint.className = "";
+    hint.textContent = "";
+  }
+}
+
+function resolveRemotePabl(data, st) {
+  var devices = (data && data.devices && typeof data.devices === "object" && !Array.isArray(data.devices))
+    ? data.devices
+    : null;
+  var keys = devices ? Object.keys(devices) : [];
+  if (keys.length === 0) {
+    return {
+      entry: (data && data.pabl_fb && typeof data.pabl_fb === "object") ? data.pabl_fb : {},
+      matchedKey: "(legacy)",
+      mismatch: false
+    };
+  }
+
+  var candidates = [];
+  function pushCand(v) {
+    if (!v) return;
+    var s = String(v).trim().toLowerCase();
+    if (!s || s === "unknown" || s === "auto") return;
+    if (candidates.indexOf(s) === -1) candidates.push(s);
+  }
+  if (st) {
+    pushCand(st.device_id);
+    pushCand(st.effective_device);
+    pushCand(st.detected_device);
+    pushCand(st.device_model);
+  }
+
+  for (var ci = 0; ci < candidates.length; ci++) {
+    var cand = candidates[ci];
+    for (var ki = 0; ki < keys.length; ki++) {
+      var k = keys[ki];
+      var ent = devices[k];
+      if (!ent || typeof ent !== "object") continue;
+      if (k.toLowerCase() === cand) {
+        return { entry: ent, matchedKey: k, mismatch: false };
+      }
+      var slashIdx = k.lastIndexOf("/");
+      if (slashIdx >= 0 && k.slice(slashIdx + 1).toLowerCase() === cand) {
+        return { entry: ent, matchedKey: k, mismatch: false };
+      }
+      if (Array.isArray(ent.aliases)) {
+        for (var ai = 0; ai < ent.aliases.length; ai++) {
+          if (String(ent.aliases[ai] || "").trim().toLowerCase() === cand) {
+            return { entry: ent, matchedKey: k, mismatch: false };
+          }
+        }
+      }
+    }
+  }
+
+  return { entry: null, matchedKey: "", mismatch: true };
+}
+
+function updateOnlineFlashButton() {
+  var btn = document.getElementById("btn_flash_online");
+  var hint = document.getElementById("online_flash_hint");
+  if (gRemoteData && gRemoteData.deviceMismatch) {
+    btn.disabled = true;
+    hint.className = "err";
+    hint.textContent = t("sec3.onlineHintDeviceMismatch");
+    return;
+  }
+  if (!gRemotePabl || !gRemotePabl.imgUrl) {
+    btn.disabled = true;
+    hint.className = "warn";
+    hint.textContent = t("sec3.onlineHintNeedCheck");
+    return;
+  }
+  if (!/^[0-9a-fA-F]{64}$/.test(gRemotePabl.sha256 || "")) {
+    btn.disabled = true;
+    hint.className = "err";
+    hint.textContent = t("sec3.onlineHintNoSha");
+    return;
+  }
+  btn.disabled = gFlashing || gRebooting;
+  hint.className = "ok";
+  hint.textContent = t("sec3.onlineHintReady", {
+    version: gRemotePabl.version,
+    code: gRemotePabl.versionCode
+  });
+}
+
+function ksuExec(cmd) {
+  return new Promise(function(resolve, reject) {
+    if (typeof ksu === "undefined" || typeof ksu.exec !== "function") {
+      reject(new Error(t("err.ksuUnavailable")));
+      return;
+    }
+    var cb = "_pabl_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+    window[cb] = function(errno, stdout, stderr) {
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      resolve({ errno: errno, stdout: stdout || "", stderr: stderr || "" });
+    };
+    try {
+      ksu.exec(cmd, "{}", cb);
+    } catch (e) {
+      try { delete window[cb]; } catch (_) {}
+      reject(e);
+    }
+  });
+}
+
+async function runPabld(args) {
+  var cmd = "[ -x " + shQuote(PABLD_BIN) + " ] && BIN=" + shQuote(PABLD_BIN) + " || BIN=/dev/pabl_ota/pabld; $BIN " + args;
+  var res = await ksuExec(cmd);
+  if (res.errno !== 0) {
+    throw new Error((res.stderr || res.stdout || t("err.exitCode", { code: res.errno })).trim());
+  }
+  return res.stdout;
+}
+
+function ksuSpawn(command, args, opts) {
+  opts = opts || {};
+  return new Promise(function(resolve, reject) {
+    if (typeof ksu === "undefined" || typeof ksu.spawn !== "function") {
+      reject(new Error("ksu.spawn unavailable"));
+      return;
+    }
+    var cb = "_pabl_sp_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+    var outLines = [];
+    var errLines = [];
+    var settled = false;
+    function cleanup() {
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+    }
+    function finish(errno, fallbackErr) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      var errText = errLines.join("\n");
+      if (!errText && fallbackErr) errText = String(fallbackErr);
+      resolve({
+        errno: (typeof errno === "number" && isFinite(errno)) ? errno : 1,
+        stdout: outLines.join("\n"),
+        stderr: errText
+      });
+    }
+    window[cb] = {
+      stdout: {
+        emit: function(ev, data) {
+          if (ev !== "data" || data === undefined || data === null) return;
+          var s = String(data).replace(/\r\n/g, "\n").replace(/\n$/, "");
+          outLines.push(s);
+          if (typeof opts.onStdout === "function") opts.onStdout(s);
+        }
+      },
+      stderr: {
+        emit: function(ev, data) {
+          if (ev !== "data" || data === undefined || data === null) return;
+          var s = String(data).replace(/\r\n/g, "\n").replace(/\n$/, "");
+          errLines.push(s);
+          if (typeof opts.onStderr === "function") opts.onStderr(s);
+        }
+      },
+      emit: function(ev, data) {
+        if (ev === "exit") {
+          finish(Number(data), "");
+        } else if (ev === "error") {
+          var msg = (data && typeof data === "object")
+            ? (data.message || String(data))
+            : String(data || "");
+          var code = (data && typeof data === "object" && typeof data.exitCode === "number" && data.exitCode !== 0)
+            ? data.exitCode
+            : 1;
+          finish(code, msg);
+        }
+      }
+    };
+    try {
+      ksu.spawn(command, JSON.stringify(args || []), JSON.stringify(opts.spawnOptions || {}), cb);
+    } catch (e) {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        reject(e);
+      }
+    }
+  });
+}
+
+async function runPabldStream(args, onStdout) {
+  var cmd = "[ -x " + shQuote(PABLD_BIN) + " ] && BIN=" + shQuote(PABLD_BIN) + " || BIN=/dev/pabl_ota/pabld; exec \"$BIN\" " + args;
+  var res = null;
+  var streamed = false;
+  if (typeof ksu !== "undefined" && typeof ksu.spawn === "function") {
+    try {
+      res = await ksuSpawn("sh", ["-c", cmd], {
+        onStdout: function(line) {
+          if (typeof onStdout === "function") onStdout(line);
+        }
+      });
+      streamed = true;
+    } catch (_) {
+      res = null;
+    }
+  }
+  if (!res) {
+    res = await ksuExec(cmd);
+    if (res.stdout && res.stdout.trim() && typeof onStdout === "function") {
+      onStdout(res.stdout.trim());
+    }
+  }
+  if (res.errno !== 0) {
+    var errMsg = (res.stderr || "").trim();
+    if (!errMsg) {
+      var outTrim = (res.stdout || "").trim();
+      if (streamed || (outTrim && typeof onStdout === "function")) {
+        var parts = outTrim ? outTrim.split("\n") : [];
+        errMsg = parts.length ? parts[parts.length - 1] : t("err.exitCode", { code: res.errno });
+      } else {
+        errMsg = outTrim || t("err.exitCode", { code: res.errno });
+      }
+    }
+    throw new Error(errMsg);
+  }
+  return res.stdout;
+}
+
+function fmtTime(ts) {
+  if (!ts) return t("val.never");
+  try { return new Date(ts * 1000).toLocaleString(); } catch (e) { return String(ts); }
+}
+
+function targetSlotDesc(st) {
+  if (!st) return t("val.unknown");
+  var arr = [];
+  if (st.boot_a_has_pabl) arr.push("boot_a");
+  if (st.boot_b_has_pabl) arr.push("boot_b");
+  return arr.length ? arr.join(" + ") : t("val.none");
+}
+
+function renderState() {
+  var st = gState;
+  if (!st) {
+    var ft = document.getElementById("f_targets");
+    if (ft) ft.textContent = "-";
+    updateRebootButton();
+    return;
+  }
+  var devName = st.effective_device || t("val.unknown");
+  var devModel = (st.device_model && st.device_model !== devName) ? (" (" + st.device_model + ")") : "";
+  document.getElementById("v_device").textContent = devName + devModel;
+  document.getElementById("v_mod").textContent = st.module_version + " (#" + st.module_version_code + ")";
+  document.getElementById("v_pabl").textContent = st.running_pabl_name + " (#" + st.running_pabl_code + ")";
+  document.getElementById("v_slot").textContent = st.active_slot || t("val.unknown");
+  document.getElementById("v_slots_pabl").textContent = t("sec1.slotsStatus", {
+    bootA: st.boot_a_has_pabl ? t("val.yes") : t("val.no"),
+    bootB: st.boot_b_has_pabl ? t("val.yes") : t("val.no")
+  });
+  document.getElementById("v_pinned").textContent = st.pinned_pabl_sha256 ? st.pinned_pabl_sha256 : t("val.notSet");
+  var primaryText = st.primary_boot_os || t("val.unknown");
+  if (st.oneshot_action === 1) {
+    primaryText += " " + t("sec1.oneshotArmedTag");
+  }
+  document.getElementById("v_primary_os").textContent = primaryText;
+  var targetsEl = document.getElementById("f_targets");
+  if (targetsEl) targetsEl.textContent = targetSlotDesc(st);
+  updateRebootButton();
+
+  var hText = st.valid
+    ? t("sec1.hintStateValid", {
+        active: st.update_active ? t("val.yes") : t("val.no")
+      })
+    : (st.state === 0
+        ? t("sec1.hintStateEmpty")
+        : t("sec1.hintStateCorrupt", { error: st.error }));
+  document.getElementById("h_state").textContent = hText;
+  document.getElementById("h_pabl").textContent = st.valid ? (st.latest_pabl_name + " (#" + st.latest_pabl_code + ")") : "-";
+  document.getElementById("h_dismiss").textContent = st.valid ? ("#" + st.dismissed_code) : "-";
+  document.getElementById("h_mod").textContent = st.valid && st.latest_mod_name ? (st.latest_mod_name + " (#" + st.latest_mod_code + ")") : "-";
+  document.getElementById("h_time").textContent = st.valid ? fmtTime(st.checked_unix_time) : "-";
+}
+
+function renderRemoteUpdates() {
+  if (!gRemoteData) return;
+  var d = gRemoteData;
+  var localMod = gState ? Number(gState.module_version_code || 0) : 0;
+  var localPabl = gState ? Number(gState.running_pabl_code || 0) : 0;
+  var modNew = d.rModCode > localMod;
+  var pablNew = d.rPablCode > localPabl;
+
+  document.getElementById("upd_tbl").style.display = "table";
+  document.getElementById("r_dev").textContent = d.deviceMismatch
+    ? t("sec2.deviceUnmatched", { device: d.localDevice || t("val.unknown") })
+    : (d.matchedDevice || "(legacy)");
+  document.getElementById("r_mod").textContent =
+    d.rModVer + " (#" + d.rModCode + ") — " + (modNew ? t("sec2.updateAvailable") : t("sec2.upToDate"));
+  document.getElementById("r_pabl").textContent = d.deviceMismatch
+    ? t("sec2.deviceUnmatched", { device: d.localDevice || t("val.unknown") })
+    : (d.rPablVer + " (#" + d.rPablCode + ") — " + (pablNew ? t("sec2.updateAvailable") : t("sec2.upToDate")));
+  document.getElementById("r_sha").textContent = d.deviceMismatch ? "-" : (d.rSha || t("val.notPublished"));
+
+  var links = [];
+  if (d.zipUrl) links.push('<a href="' + escapeAttr(d.zipUrl) + '">' + escapeHtml(t("sec2.linkModuleZip")) + '</a>');
+  if (d.imgUrl) links.push('<a href="' + escapeAttr(d.imgUrl) + '">' + escapeHtml(t("sec2.linkPablImg")) + '</a>');
+  if (d.changelog) links.push('<a href="' + escapeAttr(d.changelog) + '">' + escapeHtml(t("sec2.linkReleases")) + '</a>');
+  document.getElementById("r_links").innerHTML = links.join(" | ") || "-";
+}
+
+function renderPickerStatus(key) {
+  var p = gPickers[key];
+  if (!p) return;
+  var el = document.getElementById(p.statusElId);
+  if (!el) return;
+  if (p.mode === "local" && p.localPath) {
+    el.className = "file-status ok";
+    el.textContent = t("ui.fileLocalPath", { path: p.localPath });
+  } else if (p.mode === "stream" && p.file) {
+    el.className = "file-status";
+    el.textContent = t("ui.fileSafStream", { name: p.file.name, size: p.file.size });
+  } else {
+    el.className = "file-status";
+    el.textContent = t("ui.fileNone");
+  }
+}
+
+function fmtSizeShort(bytes) {
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + " MiB";
+  if (bytes >= 1024) return (bytes / 1024).toFixed(1) + " KiB";
+  return bytes + " B";
+}
+
+function renderFileBrowser() {
+  var modal = document.getElementById("fb_modal");
+  if (!modal) return;
+  modal.style.display = gBrowser.open ? "flex" : "none";
+  if (!gBrowser.open) return;
+
+  var pathEl = document.getElementById("fb_cur_path");
+  var metaEl = document.getElementById("fb_meta");
+  var listEl = document.getElementById("fb_list");
+  var upBtn = document.getElementById("fb_btn_up");
+
+  pathEl.textContent = gBrowser.curPath || "-";
+  upBtn.disabled = gBrowser.loading || !gBrowser.parentPath;
+
+  if (gBrowser.loading) {
+    metaEl.className = "modal-meta";
+    metaEl.textContent = t("fb.loading");
+    listEl.textContent = "";
+    return;
+  }
+  if (gBrowser.error) {
+    metaEl.className = "modal-meta err";
+    metaEl.textContent = t("fb.loadFailed", { error: gBrowser.error });
+    listEl.textContent = "";
+    return;
+  }
+  var data = gBrowser.data;
+  if (!data) {
+    metaEl.className = "modal-meta";
+    metaEl.textContent = "";
+    listEl.textContent = "";
+    return;
+  }
+
+  var entries = Array.isArray(data.entries) ? data.entries : [];
+  metaEl.className = "modal-meta";
+  metaEl.textContent = data.truncated
+    ? t("fb.metaTruncated", { shown: entries.length, total: data.total_matched || entries.length, skipped: data.skipped || 0 })
+    : t("fb.metaSummary", { shown: entries.length, skipped: data.skipped || 0 });
+
+  listEl.textContent = "";
+  if (entries.length === 0) {
+    var empty = document.createElement("div");
+    empty.className = "modal-empty";
+    empty.textContent = t("fb.emptyDir");
+    listEl.appendChild(empty);
+    return;
+  }
+
+  for (var i = 0; i < entries.length; i++) {
+    (function(ent) {
+      var row = document.createElement("div");
+      row.className = "modal-item";
+      var nm = document.createElement("span");
+      nm.className = "modal-item-name" + (ent.type === "dir" ? " modal-item-dir" : "");
+      nm.textContent = (ent.type === "dir" ? t("fb.dirTag") + " " : "") + ent.name;
+      var info = document.createElement("span");
+      info.className = "modal-item-info";
+      info.textContent = (ent.type === "dir") ? "" : fmtSizeShort(ent.size || 0);
+      row.appendChild(nm);
+      row.appendChild(info);
+      row.onclick = function() {
+        if (ent.type === "dir") {
+          navigateFileBrowser(ent.path);
+        } else {
+          selectFileFromBrowser(ent.path);
+        }
+      };
+      listEl.appendChild(row);
+    })(entries[i]);
+  }
+}
+
+async function loadFileBrowserDir(dirPath) {
+  var mySeq = ++gBrowser.seq;
+  gBrowser.loading = true;
+  gBrowser.error = "";
+  gBrowser.curPath = dirPath || "";
+  renderFileBrowser();
+
+  var showAll = !!(document.getElementById("fb_show_all") && document.getElementById("fb_show_all").checked);
+  var ext = gBrowser.extFilter || ".img";
+  var args = "list-dir --json" + (showAll ? " --all" : (" --ext " + shQuote(ext)));
+  if (dirPath) args += " " + shQuote(dirPath);
+
+  try {
+    var raw = await runPabld(args);
+    if (gBrowser.seq !== mySeq) return;
+    var parsed = JSON.parse(raw);
+    gBrowser.data = parsed;
+    gBrowser.curPath = parsed.path || dirPath || "";
+    gBrowser.parentPath = parsed.parent || "";
+    if (gBrowser.curPath) gBrowser.lastDir = gBrowser.curPath;
+  } catch (e) {
+    if (gBrowser.seq !== mySeq) return;
+    gBrowser.data = null;
+    gBrowser.error = e.message;
+  } finally {
+    if (gBrowser.seq === mySeq) {
+      gBrowser.loading = false;
+      renderFileBrowser();
+    }
+  }
+}
+
+function openFileBrowser(targetKey) {
+  gBrowser.open = true;
+  gBrowser.targetKey = targetKey;
+  gBrowser.extFilter = (targetKey === "plugin") ? ".zip" : ".img";
+  gBrowser.onSelect = null;
+  gBrowser.onCancel = null;
+  var cb = document.getElementById("fb_show_all");
+  if (cb) cb.checked = false;
+  var p = gPickers[targetKey];
+  var startDir = gBrowser.lastDir || "";
+  if (p && p.mode === "local" && p.localPath) {
+    var slash = p.localPath.lastIndexOf("/");
+    if (slash > 0) startDir = p.localPath.slice(0, slash);
+  }
+  loadFileBrowserDir(startDir);
+}
+
+function openFileBrowserForCallback(startPath, showAll, onSelect, onCancel) {
+  gBrowser.open = true;
+  gBrowser.targetKey = "";
+  gBrowser.extFilter = ".img";
+  gBrowser.onSelect = onSelect || null;
+  gBrowser.onCancel = onCancel || null;
+  var cb = document.getElementById("fb_show_all");
+  if (cb && typeof showAll === "boolean") cb.checked = showAll;
+  var startDir = gBrowser.lastDir || "";
+  if (startPath) {
+    var slash = startPath.lastIndexOf("/");
+    if (slash > 0) startDir = startPath.slice(0, slash);
+  }
+  loadFileBrowserDir(startDir);
+}
+
+function closeFileBrowser(selected) {
+  var cancelCb = (!selected && gBrowser.onCancel) ? gBrowser.onCancel : null;
+  gBrowser.open = false;
+  gBrowser.seq++;
+  gBrowser.loading = false;
+  gBrowser.onSelect = null;
+  gBrowser.onCancel = null;
+  renderFileBrowser();
+  if (cancelCb) {
+    try { cancelCb(); } catch (_) {}
+  }
+}
+
+function onFileBrowserBackdropClick(ev) {
+  if (ev && ev.target && ev.target.id === "fb_modal") {
+    closeFileBrowser();
+  }
+}
+
+function navigateFileBrowser(dirPath) {
+  if (!dirPath) return;
+  loadFileBrowserDir(dirPath);
+}
+
+function navigateFileBrowserUp() {
+  if (gBrowser.parentPath) {
+    loadFileBrowserDir(gBrowser.parentPath);
+  }
+}
+
+function reloadFileBrowser() {
+  if (gBrowser.open) {
+    loadFileBrowserDir(gBrowser.curPath);
+  }
+}
+
+function selectFileFromBrowser(fullPath) {
+  if (gBrowser.onSelect) {
+    var cb = gBrowser.onSelect;
+    closeFileBrowser(true);
+    try { cb(fullPath); } catch (_) {}
+    return;
+  }
+  var key = gBrowser.targetKey;
+  var p = gPickers[key];
+  if (p && fullPath) {
+    p.mode = "local";
+    p.file = null;
+    p.localPath = fullPath;
+    document.getElementById(p.pathElId).value = fullPath;
+    renderPickerStatus(key);
+  }
+  closeFileBrowser(true);
+}
+
+function renderDynamicUi() {
+  renderKsuBanner();
+  renderVbhStatus();
+  renderLicenseNoticeModal();
+  renderEnvWarn();
+  renderMsgBar();
+  renderTargetPolicy();
+  renderState();
+  renderConfigStatus();
+  renderRemoteUpdates();
+  updateOnlineFlashButton();
+  setInitLoadingUi(gInitLoading);
+  renderPickerStatus("pabl");
+  renderPickerStatus("imp");
+  renderFileBrowser();
+
+  if (!gFlashLogDirty) {
+    document.getElementById("flash_pre").textContent = t("sec3.flashIdle");
+  }
+  if (!gImportLogDirty) {
+    document.getElementById("import_pre").textContent = t("sec4.importIdle");
+  }
+  var statusPre = document.getElementById("status_pre");
+  if (gStatusState === "idle") {
+    statusPre.textContent = t("sec5.statusPlaceholder");
+  } else if (gStatusState === "loading") {
+    statusPre.textContent = t("sec5.loading");
+  } else if (gStatusState === "error") {
+    statusPre.textContent = t("log.error", { error: gStatusErrorMsg });
+  }
+}
+
+function setPolicyBusy(busy) {
+  gPolicyBusy = busy;
+  document.getElementById("btn_save_policy").disabled = busy;
+  document.getElementById("btn_capture_pinned").disabled = busy;
+  document.getElementById("btn_restore_ib").disabled = busy;
+  document.getElementById("btn_browse_imp").disabled = busy;
+  document.getElementById("btn_pick_imp").disabled = busy;
+  document.getElementById("btn_imp_apply").disabled = busy;
+}
+
+function appendImportLog(line) {
+  var pre = document.getElementById("import_pre");
+  if (!gImportLogDirty) {
+    pre.textContent = "";
+    gImportLogDirty = true;
+  }
+  pre.textContent += line + "\n";
+}
+
+function populateConfigInputs(cfg) {
+  if (!cfg) return;
+  var list = Array.isArray(cfg.pinned_partitions) ? cfg.pinned_partitions : [];
+  document.getElementById("cfg_pin_abl").checked = (list.indexOf("abl") !== -1);
+  document.getElementById("cfg_pin_xbl").checked = (list.indexOf("xbl") !== -1);
+  document.getElementById("cfg_pin_recovery").checked = (list.indexOf("recovery") !== -1);
+  var extras = [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] !== "abl" && list[i] !== "xbl" && list[i] !== "recovery") {
+      extras.push(list[i]);
+    }
+  }
+  document.getElementById("cfg_pinned_extra").value = extras.join(",");
+  document.getElementById("cfg_ksud_restore_ib").checked = !!cfg.ksud_restore_init_boot;
+  document.getElementById("cfg_ksud_patch_ota").checked = !!cfg.ksud_patch_ota;
+  document.getElementById("cfg_ksud_kmi").value = cfg.ksud_kmi || "auto";
+}
+
+function renderConfigStatus() {
+  renderKsuBanner();
+  var presets = ["abl", "xbl", "recovery"];
+  var avail = (gConfig && gConfig.available_presets) ? gConfig.available_presets : null;
+  for (var i = 0; i < presets.length; i++) {
+    var el = document.getElementById("cfg_preset_" + presets[i]);
+    if (!el) continue;
+    if (!avail || typeof avail[presets[i]] !== "boolean") {
+      el.textContent = "";
+    } else {
+      el.textContent = avail[presets[i]] ? t("sec4.presetDetected") : t("sec4.presetMissing");
+    }
+  }
+
+  var tbody = document.getElementById("cfg_pinned_tbody");
+  if (tbody) {
+    tbody.textContent = "";
+    var details = (gConfig && Array.isArray(gConfig.pinned_details)) ? gConfig.pinned_details : [];
+    if (details.length === 0) {
+      var tr0 = document.createElement("tr");
+      var td0 = document.createElement("td");
+      td0.colSpan = 4;
+      td0.textContent = gConfig ? t("val.none") : "-";
+      tr0.appendChild(td0);
+      tbody.appendChild(tr0);
+    } else {
+      for (var di = 0; di < details.length; di++) {
+        var d = details[di];
+        var tr = document.createElement("tr");
+        var tdName = document.createElement("td");
+        tdName.textContent = d.name || "-";
+        var tdPin = document.createElement("td");
+        tdPin.className = d.pinned_ok ? "ok" : "err";
+        tdPin.textContent = d.pinned_ok ? t("sec4.statusOkShort", { sha: (d.pinned_sha256 || "").slice(0, 12) }) : t("sec4.statusMissing");
+        var tdStk = document.createElement("td");
+        tdStk.className = d.stock_clean ? "ok" : "warn";
+        tdStk.textContent = d.stock_reason || (d.stock_ok ? t("val.yes") : t("sec4.statusMissing"));
+        var tdDev = document.createElement("td");
+        tdDev.className = d.part_exists ? "ok" : "err";
+        tdDev.textContent = d.part_exists ? t("sec4.partPresent") : t("sec4.partAbsent");
+        tr.appendChild(tdName);
+        tr.appendChild(tdPin);
+        tr.appendChild(tdStk);
+        tr.appendChild(tdDev);
+        tbody.appendChild(tr);
+      }
+    }
+  }
+
+  var ibEl = document.getElementById("cfg_ib_status");
+  if (ibEl) {
+    if (!gConfig) {
+      ibEl.textContent = "-";
+      ibEl.className = "row";
+    } else if (!gConfig.init_boot_exists) {
+      ibEl.className = "row warn";
+      ibEl.textContent = t("sec4.ibNotPresent");
+    } else if (gConfig.init_boot_stock_present) {
+      ibEl.className = "row ok";
+      ibEl.textContent = t("sec4.ibShadowPresent", {
+        slot: gConfig.active_slot || "",
+        sha: (gConfig.init_boot_stock_sha256 || "").slice(0, 16)
+      });
+    } else {
+      ibEl.className = "row warn";
+      ibEl.textContent = t("sec4.ibShadowMissing", {
+        slot: gConfig.active_slot || "",
+        ksud: gConfig.ksud_available ? t("val.yes") : t("val.no")
+      });
+    }
+  }
+
+  var kmiEl = document.getElementById("cfg_detected_kmi");
+  if (kmiEl) {
+    if (!gConfig) {
+      kmiEl.textContent = "";
+    } else {
+      kmiEl.textContent = t("sec4.detectedKmi", {
+        kmi: gConfig.detected_kmi || t("val.unknown"),
+        ksud: gConfig.ksud_available ? t("val.yes") : t("val.no")
+      });
+    }
+  }
+
+  var impEl = document.getElementById("cfg_import_status");
+  if (impEl) {
+    if (!gConfig) {
+      impEl.textContent = "-";
+    } else {
+      var pinnedList = Array.isArray(gConfig.pinned_partitions) ? gConfig.pinned_partitions : [];
+      var recPinnedInList = (pinnedList.indexOf("recovery") !== -1);
+      var ibTxt = gConfig.init_boot_stock_present
+        ? t("sec4.impIbReady", { sha: (gConfig.init_boot_stock_sha256 || "").slice(0, 12) })
+        : t("sec4.impMissing");
+      var recPinTxt = gConfig.recovery_pinned_present
+        ? t("sec4.impRecPinnedReady", {
+            sha: (gConfig.recovery_pinned_sha256 || "").slice(0, 12),
+            note: recPinnedInList ? "" : t("sec4.impRecUncheckedNote")
+          })
+        : t("sec4.impNotImported");
+      var recStkTxt = gConfig.recovery_stock_present
+        ? t("sec4.impRecStockReady", { sha: (gConfig.recovery_stock_sha256 || "").slice(0, 12) })
+        : t("sec4.impMissing");
+      impEl.textContent = t("sec4.impSummary", {
+        slot: gConfig.active_slot || "",
+        ib: ibTxt,
+        recPin: recPinTxt,
+        recStk: recStkTxt
+      });
+    }
+  }
+
+  renderPluginsList();
+}
+
+function pluginSourceLabel(src) {
+  if (src === "module") return t("plugins.srcModule");
+  if (src === "user_override") return t("plugins.srcOverride");
+  return t("plugins.srcUser");
+}
+
+function renderPluginsList() {
+  var el = document.getElementById("plugins_list");
+  if (!el) return;
+  var list = (gConfig && Array.isArray(gConfig.plugins)) ? gConfig.plugins : [];
+  if (!list.length) {
+    el.innerHTML = '<div style="font-size:12px;color:#666;">' + escapeHtml(t("plugins.empty")) + "</div>";
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    var st = p.state || {};
+    var stName = st.status || "IDLE";
+    var stColor = (stName === "ERROR" || stName === "INVALID") ? "#b00020" : ((stName === "WARN") ? "#9a6700" : "#1b5e20");
+    var evs = Array.isArray(p.events) ? p.events.join(", ") : "";
+    var btnLbl = p.enabled ? t("plugins.disableBtn") : t("plugins.enableBtn");
+    var nextEnable = p.enabled ? "false" : "true";
+    html += '<div style="border:1px solid #ddd;border-radius:6px;padding:8px;margin:6px 0;">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">';
+    html += '<div><b>' + escapeHtml(p.name || p.id) + '</b> <span style="font-size:12px;color:#666;">(' + escapeHtml(p.id) + ' · ' + escapeHtml(pluginSourceLabel(p.source)) + ')</span></div>';
+    html += '<div>';
+    if (p.has_schema || p.has_web_ui) {
+      html += '<button type="button" onclick="openPluginConfigModal(\'' + escapeAttr(p.id) + '\')">' + escapeHtml(t("plugins.configureBtn")) + "</button>";
+    }
+    html += '<button type="button" onclick="togglePluginEnabled(\'' + escapeAttr(p.id) + '\', ' + nextEnable + ')">' + escapeHtml(btnLbl) + "</button>";
+    if (p.source === "user" || p.source === "user_override") {
+      var rmLbl = (p.source === "user_override") ? t("plugins.restoreBuiltinBtn") : t("plugins.removeBtn");
+      html += '<button type="button" onclick="removeUserPlugin(\'' + escapeAttr(p.id) + '\', ' + (p.source === "user_override" ? "true" : "false") + ')">' + escapeHtml(rmLbl) + "</button>";
+    }
+    html += "</div>";
+    html += "</div>";
+    if (p.description) {
+      html += '<div style="font-size:12px;color:#555;margin-top:4px;">' + escapeHtml(p.description) + "</div>";
+    }
+    html += '<div style="font-size:12px;margin-top:4px;color:#444;">' + escapeHtml(t("plugins.eventsLabel", { events: evs || "-" })) + "</div>";
+    html += '<div style="font-size:12px;margin-top:2px;color:' + stColor + ';">' + escapeHtml(t("plugins.stateLabel", { state: stName + (st.message ? " - " + st.message : "") })) + "</div>";
+    html += "</div>";
+  }
+  el.innerHTML = html;
+}
+
+async function togglePluginEnabled(id, enable) {
+  try {
+    var action = enable ? "enable" : "disable";
+    await runPabld("plugins " + action + " " + shQuote(id));
+    await loadConfig();
+    setMsgKey("msg.pluginToggled", { id: id }, "ok");
+  } catch (e) {
+    setMsgKey("msg.pluginToggleFailed", { id: id, error: e.message }, "err");
+  }
+}
+
+async function removeUserPlugin(id, isOverride) {
+  var q = isOverride ? t("plugins.confirmRestoreBuiltin", { id: id }) : t("plugins.confirmRemove", { id: id });
+  if (!confirm(q)) return;
+  try {
+    await runPabld("plugins remove " + shQuote(id));
+    await loadConfig();
+    setMsgKey("plugins.msgRemoved", { id: id }, "ok");
+  } catch (e) {
+    setMsgKey("plugins.msgRemoveFailed", { id: id, error: e.message }, "err");
+  }
+}
+
+function setPluginInstallLog(msg) {
+  var pre = document.getElementById("plugin_install_pre");
+  if (!pre) return;
+  pre.textContent = String(msg || "");
+  pre.scrollTop = pre.scrollHeight;
+}
+
+function appendPluginInstallLog(msg) {
+  var pre = document.getElementById("plugin_install_pre");
+  if (!pre) return;
+  var text = String(msg === undefined || msg === null ? "" : msg).replace(/\r\n/g, "\n").replace(/\n$/, "");
+  pre.textContent = (pre.textContent ? (pre.textContent + "\n") : "") + text;
+  pre.scrollTop = pre.scrollHeight;
+}
+
+function setPluginInstallBusy(busy) {
+  gPluginInstallBusy = !!busy;
+  var ids = ["btn_install_plugin", "btn_browse_plugin", "btn_pick_plugin"];
+  for (var i = 0; i < ids.length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (el) el.disabled = gPluginInstallBusy;
+  }
+}
+
+async function installPluginZipUnified() {
+  if (gPluginInstallBusy) return;
+  var p = gPickers.plugin;
+  var typedPath = document.getElementById("plugin_zip_path").value.trim();
+  if (p.mode !== "saf" && typedPath) {
+    p.mode = "local";
+    p.localPath = typedPath;
+  }
+  if (p.mode === "empty" || (p.mode === "local" && !p.localPath) || (p.mode === "saf" && !p.file)) {
+    setMsgKey("plugins.msgSelectZip", null, "err");
+    return;
+  }
+
+  var maxBytes = 32 * 1024 * 1024;
+  if (p.mode === "local") {
+    var directPath = p.localPath;
+    if (!confirm(t("plugins.confirmInstallPath", { path: directPath }))) return;
+    setPluginInstallBusy(true);
+    setPluginInstallLog(t("plugins.logInstalling", { path: directPath }));
+    setMsgKey("plugins.msgInstalling", null, "warn");
+    try {
+      await runPabldStream("plugins install " + shQuote(directPath), appendPluginInstallLog);
+      await loadConfig();
+      if (gStatusState === "loaded") await refreshStatus();
+      setMsgKey("plugins.msgInstallOk", null, "ok");
+    } catch (e) {
+      appendPluginInstallLog(t("log.error", { error: e.message }));
+      setMsgKey("plugins.msgInstallFailed", { error: e.message }, "err");
+    } finally {
+      setPluginInstallBusy(false);
+    }
+    return;
+  }
+
+  var file = p.file;
+  if (file.size <= 0 || file.size > maxBytes) {
+    setMsgKey("plugins.msgZipTooLarge", { total: file.size }, "err");
+    return;
+  }
+  if (!confirm(t("plugins.confirmInstallFile", { name: file.name, size: file.size }))) return;
+  setPluginInstallBusy(true);
+  setPluginInstallLog(t("log.readingLocalFile", { name: file.name, size: file.size }));
+  setMsgKey("plugins.msgInstalling", null, "warn");
+  try {
+    await stageBlobToPabld(file, "plugin", maxBytes, null, appendPluginInstallLog);
+    appendPluginInstallLog(t("plugins.logInstalling", { path: file.name }));
+    await runPabldStream("plugins install " + shQuote(PLUGIN_STAGE_ZIP), appendPluginInstallLog);
+    try { await runPabld("stage-b64 --target plugin --abort"); } catch (_) {}
+    await loadConfig();
+    if (gStatusState === "loaded") await refreshStatus();
+    setMsgKey("plugins.msgInstallOk", null, "ok");
+  } catch (e) {
+    try { await runPabld("stage-b64 --target plugin --abort"); } catch (_) {}
+    appendPluginInstallLog(t("log.error", { error: e.message }));
+    setMsgKey("plugins.msgInstallFailed", { error: e.message }, "err");
+  } finally {
+    setPluginInstallBusy(false);
+  }
+}
+
+function decodeBase64Utf8(b64) {
+  var bin = atob(String(b64 || "").replace(/\s+/g, ""));
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (typeof TextDecoder !== "undefined") {
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  return decodeURIComponent(escape(bin));
+}
+
+function findPluginById(id) {
+  var list = (gConfig && Array.isArray(gConfig.plugins)) ? gConfig.plugins : [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].id === id) return list[i];
+  }
+  return null;
+}
+
+function makePluginBridgeShim(nonce) {
+  return "<script>(function(){" +
+    "var N=" + JSON.stringify(nonce) + ",seq=0,pend={};" +
+    "window.addEventListener('message',function(e){" +
+      "var d=e.data;if(!d||d.__pabl!==N||!d.replyId)return;" +
+      "var h=pend[d.replyId];if(!h)return;delete pend[d.replyId];" +
+      "if(d.ok)h.res(d.data);else h.rej(new Error(d.error||'bridge error'));" +
+    "});" +
+    "function call(op,payload){return new Promise(function(res,rej){" +
+      "var id='r'+(++seq);pend[id]={res:res,rej:rej};" +
+      "window.parent.postMessage({__pabl:N,id:id,op:op,payload:payload||null},'*');" +
+    "});}" +
+    "window.PablPluginBridge={" +
+      "getInfo:function(){return call('getInfo');}," +
+      "getConfig:function(){return call('getConfig');}," +
+      "setConfig:function(kv){return call('setConfig',{values:kv});}," +
+      "trigger:function(ev){return call('trigger',{event:ev});}," +
+      "notify:function(title,body){return call('notify',{title:title,body:body});}," +
+      "pickFile:function(showAll){return call('pickFile',{showAll:!!showAll});}," +
+      "close:function(){return call('close');}" +
+    "};" +
+  "})();<\/script>";
+}
+
+function injectPluginBridgeIntoHtml(rawHtml, nonce) {
+  var shim = makePluginBridgeShim(nonce);
+  if (/<head[^>]*>/i.test(rawHtml)) {
+    return rawHtml.replace(/<head[^>]*>/i, function(m) { return m + shim; });
+  }
+  return shim + rawHtml;
+}
+
+function renderPluginSchemaFields() {
+  var wrap = document.getElementById("plugin_modal_fields");
+  var descEl = document.getElementById("plugin_modal_desc");
+  var sc = gPluginModal.schema;
+  var vals = gPluginModal.values || {};
+  if (descEl) {
+    var d = (sc && sc.description) ? String(sc.description) : "";
+    descEl.textContent = d;
+    descEl.style.display = d ? "block" : "none";
+  }
+  if (!wrap) return;
+  var fields = (sc && Array.isArray(sc.fields)) ? sc.fields : [];
+  if (!fields.length) {
+    wrap.innerHTML = '<div class="modal-empty">' + escapeHtml(t("plugins.noFields")) + "</div>";
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < fields.length; i++) {
+    var f = fields[i];
+    if (!f || !f.key) continue;
+    var k = String(f.key);
+    var curVal = (typeof vals[k] !== "undefined") ? String(vals[k]) : (typeof f.default !== "undefined" ? String(f.default) : "");
+    var ftype = String(f.type || "text");
+    var fid = "pf_" + i;
+    html += '<div class="plugin-field" data-pkey="' + escapeAttr(k) + '" data-ptype="' + escapeAttr(ftype) + '">';
+    if (ftype === "bool") {
+      var chk = (curVal === "1" || curVal === "true") ? " checked" : "";
+      html += '<label style="font-weight:normal;"><input id="' + fid + '" type="checkbox"' + chk + "> <b>" + escapeHtml(f.label || k) + "</b></label>";
+      if (f.description) html += '<div class="plugin-field-desc">' + escapeHtml(f.description) + "</div>";
+    } else {
+      html += '<label for="' + fid + '">' + escapeHtml(f.label || k) + "</label>";
+      if (f.description) html += '<div class="plugin-field-desc">' + escapeHtml(f.description) + "</div>";
+      if (ftype === "select" && Array.isArray(f.options)) {
+        html += '<select id="' + fid + '">';
+        for (var j = 0; j < f.options.length; j++) {
+          var opt = f.options[j];
+          var ov = (typeof opt === "object" && opt !== null) ? String(opt.value) : String(opt);
+          var ol = (typeof opt === "object" && opt !== null) ? String(opt.label || opt.value) : String(opt);
+          html += '<option value="' + escapeAttr(ov) + '"' + (ov === curVal ? " selected" : "") + ">" + escapeHtml(ol) + "</option>";
+        }
+        html += "</select>";
+      } else if (ftype === "file_path") {
+        html += '<div class="file-picker-row">';
+        html += '<input id="' + fid + '" type="text" value="' + escapeAttr(curVal) + '">';
+        html += '<button type="button" onclick="pickPluginFieldFile(\'' + fid + '\')">' + escapeHtml(t("ui.browseDeviceBtn")) + "</button>";
+        html += "</div>";
+      } else {
+        var inpType = (ftype === "number") ? "number" : "text";
+        html += '<input id="' + fid + '" type="' + inpType + '" style="width:100%;" value="' + escapeAttr(curVal) + '">';
+      }
+    }
+    html += "</div>";
+  }
+  wrap.innerHTML = html;
+}
+
+function pickPluginFieldFile(inputId) {
+  var inp = document.getElementById(inputId);
+  var cur = inp ? inp.value.trim() : "";
+  openFileBrowserForCallback(cur, true, function(picked) {
+    if (inp && picked) inp.value = picked;
+  }, null);
+}
+
+function updatePluginModalChrome() {
+  var modal = document.getElementById("plugin_modal");
+  var titleEl = document.getElementById("plugin_modal_title");
+  var switchBtn = document.getElementById("btn_plugin_mode_switch");
+  var formWrap = document.getElementById("plugin_modal_form_wrap");
+  var webWrap = document.getElementById("plugin_modal_web_wrap");
+  var descEl = document.getElementById("plugin_modal_desc");
+  if (!modal) return;
+  modal.style.display = gPluginModal.open ? "flex" : "none";
+  if (!gPluginModal.open) return;
+
+  var p = gPluginModal.pluginObj;
+  var title = (gPluginModal.schema && gPluginModal.schema.title) ? gPluginModal.schema.title : ((p && p.name) || gPluginModal.pluginId);
+  if (titleEl) titleEl.textContent = title;
+  if (switchBtn) {
+    if (gPluginModal.hasSchema && gPluginModal.hasWebUi) {
+      switchBtn.style.display = "inline-block";
+      switchBtn.textContent = (gPluginModal.mode === "form") ? t("plugins.openWebUiBtn") : t("plugins.backToFormBtn");
+    } else {
+      switchBtn.style.display = "none";
+    }
+  }
+  if (formWrap) formWrap.style.display = (gPluginModal.mode === "form") ? "block" : "none";
+  if (webWrap) webWrap.style.display = (gPluginModal.mode === "web") ? "block" : "none";
+  if (descEl && gPluginModal.mode === "web") descEl.style.display = "none";
+}
+
+async function loadPluginCustomWebUi() {
+  var id = gPluginModal.pluginId;
+  try {
+    var b64 = await runPabld("plugins web-read " + shQuote(id));
+    var html = decodeBase64Utf8(b64);
+    var nonce = "pabl_" + Date.now() + "_" + Math.floor(Math.random() * 1e9);
+    gPluginModal.nonce = nonce;
+    gPluginModal.mode = "web";
+    updatePluginModalChrome();
+    var iframe = document.getElementById("plugin_modal_iframe");
+    if (iframe) iframe.srcdoc = injectPluginBridgeIntoHtml(html, nonce);
+  } catch (e) {
+    setMsgKey("plugins.webLoadFailed", { id: id, error: e.message }, "err");
+  }
+}
+
+async function openPluginConfigModal(id) {
+  var p = findPluginById(id);
+  gPluginModal.pluginId = id;
+  gPluginModal.pluginObj = p;
+  gPluginModal.hasSchema = !!(p && p.has_schema);
+  gPluginModal.hasWebUi = !!(p && p.has_web_ui);
+  gPluginModal.schema = null;
+  gPluginModal.values = {};
+  gPluginModal.nonce = "";
+  gPluginModal.open = true;
+
+  if (gPluginModal.hasSchema) {
+    try {
+      var raw = await runPabld("plugins config-get " + shQuote(id) + " --json");
+      var data = JSON.parse(raw);
+      gPluginModal.values = data.values || {};
+      gPluginModal.hasWebUi = !!data.has_web_ui;
+      if (data.has_schema && data.schema_b64) {
+        gPluginModal.schema = JSON.parse(decodeBase64Utf8(data.schema_b64));
+      }
+      gPluginModal.mode = "form";
+      updatePluginModalChrome();
+      renderPluginSchemaFields();
+      return;
+    } catch (e) {
+      gPluginModal.open = false;
+      updatePluginModalChrome();
+      setMsgKey("plugins.cfgLoadFailed", { id: id, error: e.message }, "err");
+      return;
+    }
+  }
+  if (gPluginModal.hasWebUi) {
+    await loadPluginCustomWebUi();
+  }
+}
+
+async function switchPluginModalMode() {
+  if (!gPluginModal.open) return;
+  if (gPluginModal.mode === "form" && gPluginModal.hasWebUi) {
+    await loadPluginCustomWebUi();
+  } else if (gPluginModal.mode === "web" && gPluginModal.hasSchema) {
+    var iframe = document.getElementById("plugin_modal_iframe");
+    if (iframe) iframe.srcdoc = "";
+    gPluginModal.nonce = "";
+    await openPluginConfigModal(gPluginModal.pluginId);
+  }
+}
+
+function closePluginModal() {
+  gPluginModal.open = false;
+  gPluginModal.nonce = "";
+  var iframe = document.getElementById("plugin_modal_iframe");
+  if (iframe) iframe.srcdoc = "";
+  updatePluginModalChrome();
+}
+
+function onPluginModalBackdropClick(ev) {
+  if (ev && ev.target && ev.target.id === "plugin_modal") {
+    closePluginModal();
+  }
+}
+
+async function savePluginSchemaForm() {
+  if (!gPluginModal.open || !gPluginModal.pluginId) return;
+  var id = gPluginModal.pluginId;
+  var nodes = document.querySelectorAll("#plugin_modal_fields .plugin-field");
+  var args = ["plugins", "config-set", shQuote(id)];
+  for (var i = 0; i < nodes.length; i++) {
+    var key = nodes[i].getAttribute("data-pkey");
+    var ftype = nodes[i].getAttribute("data-ptype");
+    var inp = nodes[i].querySelector("input,select");
+    if (!key || !inp) continue;
+    var val = (ftype === "bool") ? (inp.checked ? "1" : "0") : String(inp.value || "");
+    args.push("--set");
+    args.push(shQuote(key + "=" + val));
+  }
+  try {
+    await runPabld(args.join(" "));
+    await loadConfig();
+    setMsgKey("plugins.cfgSaved", { id: id }, "ok");
+    closePluginModal();
+  } catch (e) {
+    setMsgKey("plugins.cfgSaveFailed", { id: id, error: e.message }, "err");
+  }
+}
+
+window.addEventListener("message", async function(ev) {
+  var iframe = document.getElementById("plugin_modal_iframe");
+  if (!gPluginModal.open || gPluginModal.mode !== "web" || !iframe || ev.source !== iframe.contentWindow) return;
+  var d = ev.data;
+  if (!d || d.__pabl !== gPluginModal.nonce || !d.id || !d.op) return;
+  var id = gPluginModal.pluginId;
+  function reply(ok, data, errMsg) {
+    if (!gPluginModal.open || !iframe.contentWindow) return;
+    iframe.contentWindow.postMessage({ __pabl: gPluginModal.nonce, replyId: d.id, ok: ok, data: data, error: errMsg || "" }, "*");
+  }
+  try {
+    if (d.op === "close") {
+      closePluginModal();
+      return;
+    } else if (d.op === "getInfo") {
+      reply(true, {
+        plugin: findPluginById(id),
+        active_slot: gConfig ? gConfig.active_slot : "",
+        device: gState ? gState.effective_device : ""
+      });
+    } else if (d.op === "getConfig") {
+      var raw = await runPabld("plugins config-get " + shQuote(id) + " --json");
+      var parsed = JSON.parse(raw);
+      var sc = (parsed.has_schema && parsed.schema_b64) ? JSON.parse(decodeBase64Utf8(parsed.schema_b64)) : null;
+      reply(true, { plugin_id: parsed.plugin_id, name: parsed.name, schema: sc, values: parsed.values || {} });
+    } else if (d.op === "setConfig") {
+      var vals = (d.payload && d.payload.values && typeof d.payload.values === "object") ? d.payload.values : {};
+      var args = ["plugins", "config-set", shQuote(id)];
+      var keys = Object.keys(vals);
+      for (var i = 0; i < keys.length; i++) {
+        args.push("--set");
+        args.push(shQuote(keys[i] + "=" + String(vals[keys[i]])));
+      }
+      var out = await runPabld(args.join(" "));
+      await loadConfig();
+      reply(true, { output: out });
+    } else if (d.op === "trigger") {
+      var evName = (d.payload && d.payload.event) ? String(d.payload.event) : "";
+      var out2 = await runPabld("plugins trigger " + shQuote(evName) + " --plugin " + shQuote(id));
+      await loadConfig();
+      reply(true, { output: out2 });
+    } else if (d.op === "notify") {
+      var nt = (d.payload && d.payload.title) ? String(d.payload.title) : id;
+      var nb = (d.payload && d.payload.body) ? String(d.payload.body) : "";
+      var out3 = await runPabld("notify --title " + shQuote(nt) + " --tag " + shQuote("pabl_plugin_" + id) + " " + shQuote(nb));
+      reply(true, { output: out3 });
+    } else if (d.op === "pickFile") {
+      var showAll = !!(d.payload && d.payload.showAll);
+      openFileBrowserForCallback("", showAll, function(path) {
+        reply(true, path);
+      }, function() {
+        reply(true, null);
+      });
+    } else {
+      reply(false, null, "unsupported bridge op: " + d.op);
+    }
+  } catch (e) {
+    reply(false, null, e.message || String(e));
+  }
+});
+
+async function loadConfig() {
+  try {
+    var raw = await runPabld("config-get --json");
+    var cfg = JSON.parse(raw);
+    gConfig = cfg;
+    populateConfigInputs(cfg);
+    renderConfigStatus();
+  } catch (e) {
+    setMsgKey("msg.loadConfigFailed", { error: e.message }, "err");
+  }
+}
+
+function collectPinnedCsvFromUi() {
+  var list = [];
+  if (document.getElementById("cfg_pin_abl").checked) list.push("abl");
+  if (document.getElementById("cfg_pin_xbl").checked) list.push("xbl");
+  if (document.getElementById("cfg_pin_recovery").checked) list.push("recovery");
+  var extraRaw = document.getElementById("cfg_pinned_extra").value.trim();
+  if (extraRaw && extraRaw.toLowerCase() !== "none") {
+    var parts = extraRaw.split(",");
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (p && list.indexOf(p) === -1) {
+        list.push(p);
+      }
+    }
+  }
+  return list.length ? list.join(",") : "none";
+}
+
+async function savePolicyConfig() {
+  if (gPolicyBusy) return;
+  var pinnedCsv = collectPinnedCsvFromUi();
+  var restoreIb = document.getElementById("cfg_ksud_restore_ib").checked ? "1" : "0";
+  var patchOta = document.getElementById("cfg_ksud_patch_ota").checked ? "1" : "0";
+  var kmi = document.getElementById("cfg_ksud_kmi").value.trim() || "auto";
+  setPolicyBusy(true);
+  setMsgKey("msg.savingPolicy", null, "");
+  try {
+    var args = "config-set --pinned-partitions " + shQuote(pinnedCsv) +
+               " --ksud-restore-init-boot " + shQuote(restoreIb) +
+               " --ksud-patch-ota " + shQuote(patchOta) +
+               " --ksud-kmi " + shQuote(kmi);
+    var out = await runPabld(args);
+    await loadConfig();
+    await loadState();
+    if (gStatusState === "loaded") {
+      await refreshStatus();
+    }
+    setMsg(out.trim() || t("msg.savePolicyOk"), "ok");
+  } catch (e) {
+    setMsgKey("msg.savePolicyFailed", { error: e.message }, "err");
+  } finally {
+    setPolicyBusy(false);
+  }
+}
+
+async function capturePinnedNow() {
+  if (gPolicyBusy) return;
+  setPolicyBusy(true);
+  setMsgKey("msg.capturingPinned", null, "");
+  try {
+    var out = await runPabld("capture-pinned");
+    try { await runPabld("reload"); } catch (_) {}
+    await loadConfig();
+    await loadState();
+    if (gStatusState === "loaded") {
+      await refreshStatus();
+    }
+    setMsg(out.trim() || t("msg.capturePinnedOk"), "ok");
+  } catch (e) {
+    setMsgKey("msg.capturePinnedFailed", { error: e.message }, "err");
+  } finally {
+    setPolicyBusy(false);
+  }
+}
+
+async function restoreInitBootNow() {
+  if (gPolicyBusy) return;
+  if (!confirm(t("confirm.restoreInitBoot"))) {
+    return;
+  }
+  setPolicyBusy(true);
+  setMsgKey("msg.restoringInitBoot", null, "");
+  try {
+    var out = await runPabld("restore-init-boot --force");
+    await loadConfig();
+    await loadState();
+    if (gStatusState === "loaded") {
+      await refreshStatus();
+    }
+    setMsg(out.trim() || t("msg.restoreInitBootOk"), "ok");
+  } catch (e) {
+    setMsgKey("msg.restoreInitBootFailed", { error: e.message }, "err");
+  } finally {
+    setPolicyBusy(false);
+  }
+}
+
+function getImportFlagAndLabel(targetKey) {
+  if (targetKey === "stock_init_boot") return { flag: "--stock-init-boot", label: t("sec4.optStockInitBoot") };
+  if (targetKey === "pinned_recovery") return { flag: "--pinned-recovery", label: t("sec4.optPinnedRecovery") };
+  if (targetKey === "stock_recovery") return { flag: "--stock-recovery", label: t("sec4.optStockRecovery") };
+  if (targetKey === "stock_abl") return { flag: "--stock-abl", label: t("sec4.optStockAbl") };
+  if (targetKey === "stock_xbl") return { flag: "--stock-xbl", label: t("sec4.optStockXbl") };
+  return null;
+}
+
+function triggerUnifiedFilePicker(key) {
+  var p = gPickers[key];
+  if (!p) return;
+  var el = document.getElementById(p.fileElId);
+  if (!el) return;
+  el.value = "";
+  el.click();
+}
+
+function onUnifiedPathInput(key, value) {
+  var p = gPickers[key];
+  if (!p) return;
+  p.file = null;
+  var trimmed = String(value || "").trim();
+  p.localPath = trimmed;
+  p.mode = trimmed ? "local" : "empty";
+  renderPickerStatus(key);
+}
+
+function onUnifiedFileInputChange(key, inputEl) {
+  var p = gPickers[key];
+  if (!p || !inputEl || !inputEl.files || !inputEl.files[0]) return;
+  var file = inputEl.files[0];
+  p.file = file;
+  p.localPath = "";
+  p.mode = "stream";
+  document.getElementById(p.pathElId).value = file.name;
+  renderPickerStatus(key);
+}
+
+async function importImageUnified() {
+  if (gPolicyBusy) return;
+  var p = gPickers.imp;
+  var targetKey = document.getElementById("imp_target").value;
+  var info = getImportFlagAndLabel(targetKey);
+  if (!info) return;
+
+  var directPath = (p.mode === "local") ? p.localPath
+    : (p.mode === "empty" ? document.getElementById(p.pathElId).value.trim() : "");
+
+  if (p.mode === "local" || (p.mode === "empty" && directPath)) {
+    if (!directPath) {
+      setMsgKey("msg.selectFileOrPathFirst", null, "err");
+      return;
+    }
+    if (!confirm(t("confirm.importPath", { target: info.label, path: directPath }))) {
+      return;
+    }
+    gImportLogDirty = true;
+    document.getElementById("import_pre").textContent = "";
+    setPolicyBusy(true);
+    setMsgKey("msg.importingImage", { target: info.label }, "");
+    try {
+      appendImportLog(t("log.importingPath", { path: directPath, target: info.label }));
+      var out = await runPabld("init-baseline --no-capture " + info.flag + " " + shQuote(directPath));
+      appendImportLog(out.trim());
+      await loadConfig();
+      await loadState();
+      if (gStatusState === "loaded") {
+        await refreshStatus();
+      }
+      setMsgKey("msg.importImageOk", { target: info.label }, "ok");
+    } catch (e) {
+      appendImportLog(t("log.error", { error: e.message }));
+      setMsgKey("msg.importImageFailed", { error: e.message }, "err");
+    } finally {
+      setPolicyBusy(false);
+    }
+    return;
+  }
+
+  if (p.mode !== "stream" || !p.file) {
+    setMsgKey("msg.selectFileOrPathFirst", null, "err");
+    return;
+  }
+  var file = p.file;
+  var maxBytes = 128 * 1024 * 1024;
+  if (file.size < 4096 || file.size > maxBytes) {
+    setMsgKey("msg.importFileSizeRange", { total: file.size }, "err");
+    return;
+  }
+  if (!confirm(t("confirm.importFile", { target: info.label, name: file.name, size: file.size }))) {
+    return;
+  }
+  gImportLogDirty = true;
+  document.getElementById("import_pre").textContent = "";
+  setPolicyBusy(true);
+  setMsgKey("msg.importingImage", { target: info.label }, "");
+  try {
+    appendImportLog(t("log.readingLocalFile", { name: file.name, size: file.size }));
+    await stageBlobToPabld(file, "import", maxBytes, null, appendImportLog);
+    appendImportLog(t("log.importingStaged", { target: info.label }));
+    var out2 = await runPabld("init-baseline --no-capture " + info.flag + " " + shQuote(IMPORT_STAGE_IMG));
+    appendImportLog(out2.trim());
+    await loadConfig();
+    await loadState();
+    if (gStatusState === "loaded") {
+      await refreshStatus();
+    }
+    setMsgKey("msg.importImageOk", { target: info.label }, "ok");
+  } catch (e) {
+    appendImportLog(t("log.error", { error: e.message }));
+    setMsgKey("msg.importImageFailed", { error: e.message }, "err");
+  } finally {
+    try { await runPabld("stage-b64 --target import --abort"); } catch (_) {}
+    setPolicyBusy(false);
+  }
+}
+
+function applyLoadedState(st) {
+  gState = st;
+  renderState();
+  renderRemoteUpdates();
+  var urlEl = document.getElementById("manifest_url");
+  if (!urlEl.value) {
+    urlEl.value = st.manifest_url || st.module_update_json || "";
+  }
+}
+
+async function loadState() {
+  try {
+    var raw = await runPabld("update-hint-get --json");
+    var st = JSON.parse(raw);
+    applyLoadedState(st);
+  } catch (e) {
+    setMsgKey("msg.loadFailed", { error: e.message }, "err");
+  }
+}
+
+function scrollToVbhCard() {
+  var el = document.getElementById("vbh_card");
+  if (el && typeof el.scrollIntoView === "function") {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function formatVbhDiagnosis(v) {
+  if (!v) return { text: "-", cls: "" };
+  if (v.unsupported) {
+    return { text: t("vbh.statusNeedRebootModule"), cls: "warn" };
+  }
+  if (!v.eligible) {
+    if (v.block_code === "avb2_mode") return { text: t("vbh.blockAvb2"), cls: "" };
+    if (v.block_code === "legacy_hole_gpt") return { text: t("vbh.blockLegacyGpt"), cls: "warn" };
+    if (v.block_code === "no_oem_pubkey") return { text: t("vbh.blockNoPubkey"), cls: "err" };
+    return { text: t("vbh.blockOther", { reason: v.block_reason || v.block_code || t("val.unknown") }), cls: "warn" };
+  }
+  var dc = v.diagnose_code || "";
+  if (dc === "stock_ok") return { text: t("vbh.diagStockOk"), cls: "ok" };
+  if (dc === "synthesized_ok") return { text: t("vbh.diagSynthOk"), cls: "ok" };
+  if (dc === "reboot_pending") return { text: t("vbh.diagRebootPending"), cls: "warn" };
+  if (dc === "ver_disabled") {
+    var fhex = Number(v.current_top_flags || 0).toString(16);
+    return { text: t("vbh.diagVerDisabled", { flags: fhex }), cls: "warn" };
+  }
+  if (dc === "top_invalid") return { text: t("vbh.diagTopInvalid"), cls: "warn" };
+  if (dc === "chain_broken") return { text: t("vbh.diagChainBroken"), cls: "warn" };
+  return { text: t("vbh.diagDigestMissing"), cls: "warn" };
+}
+
+function renderVbhStatus() {
+  var banner = document.getElementById("vbh_warn_banner");
+  var sec1Cell = document.getElementById("v_vbh_state");
+  var diagEl = document.getElementById("vbh_diag");
+  var rotEl = document.getElementById("vbh_rot_key");
+  var osEl = document.getElementById("vbh_os_spl");
+  var liveEl = document.getElementById("vbh_live_digest");
+  var prevEl = document.getElementById("vbh_preview");
+  var bakEl = document.getElementById("vbh_backup");
+  var btnReb = document.getElementById("btn_vbh_rebuild");
+  var btnRes = document.getElementById("btn_vbh_restore");
+  var btnSys = document.getElementById("btn_vbh_reboot_sys");
+  var btnRef = document.getElementById("btn_vbh_refresh");
+
+  var showWarnBanner = !!(gVbh && !gVbh.unsupported && gVbh.eligible && gVbh.needs_rebuild);
+  if (banner) {
+    banner.style.display = showWarnBanner ? "flex" : "none";
+  }
+
+  var diag = formatVbhDiagnosis(gVbh);
+  if (sec1Cell) {
+    sec1Cell.className = diag.cls;
+    sec1Cell.textContent = diag.text;
+  }
+  if (diagEl) {
+    diagEl.className = diag.cls;
+    diagEl.textContent = diag.text;
+  }
+
+  if (!gVbh || gVbh.unsupported) {
+    if (rotEl) rotEl.textContent = "-";
+    if (osEl) osEl.textContent = "-";
+    if (liveEl) { liveEl.className = ""; liveEl.textContent = "-"; }
+    if (prevEl) prevEl.textContent = "-";
+    if (bakEl) bakEl.textContent = "-";
+    if (btnReb) btnReb.disabled = true;
+    if (btnRes) btnRes.disabled = true;
+    if (btnSys) btnSys.style.display = "none";
+    if (btnRef) btnRef.disabled = gVbhBusy || gRebooting;
+    return;
+  }
+
+  if (rotEl) {
+    rotEl.textContent = gVbh.rot_locked
+      ? t("vbh.rotKeyFmt", {
+          source: gVbh.oem_pk_source || "-",
+          len: gVbh.oem_pk_len || 0,
+          sha: (gVbh.oem_pk_sha256 || "").slice(0, 16)
+        })
+      : "-";
+  }
+  if (osEl) {
+    osEl.textContent = (gVbh.os_version || gVbh.security_patch)
+      ? ((gVbh.os_version || "-") + " / " + (gVbh.security_patch || "-"))
+      : "-";
+  }
+  if (liveEl) {
+    var hasLive = !!(gVbh.live_digest && /[1-9a-fA-F]/.test(gVbh.live_digest));
+    liveEl.className = hasLive ? "ok" : (gVbh.eligible ? "warn" : "");
+    liveEl.textContent = hasLive ? gVbh.live_digest : t("vbh.liveEmpty");
+  }
+  if (prevEl) {
+    prevEl.textContent = (gVbh.eligible && gVbh.cmdline_digest)
+      ? t("vbh.previewFmt", {
+          sha: gVbh.cmdline_digest,
+          slices: gVbh.slice_count || 1,
+          size: gVbh.total_vbmeta_size || 0
+        })
+      : "-";
+  }
+  if (bakEl) {
+    bakEl.textContent = gVbh.backup_available
+      ? t("vbh.backupReadyFmt", { sha: (gVbh.backup_orig_sha256 || "").slice(0, 16) })
+      : t("vbh.backupNone");
+  }
+
+  var lock = gVbhBusy || gFlashing || gRebooting;
+  var canRebuild = !!(gVbh.eligible && (gVbh.needs_rebuild || gVbh.already_synthesized));
+  var canRestore = !!(gVbh.eligible && gVbh.backup_available);
+  if (btnReb) btnReb.disabled = lock || !canRebuild;
+  if (btnRes) btnRes.disabled = lock || !canRestore;
+  if (btnRef) btnRef.disabled = lock;
+  if (btnSys) {
+    btnSys.style.display = gVbh.reboot_pending ? "inline-block" : "none";
+    btnSys.disabled = lock;
+  }
+}
+
+async function loadVbhStatus(showFeedback) {
+  if (showFeedback) {
+    setMsgKey("vbh.msgChecking", null, "");
+  }
+  try {
+    var raw = await runPabld("rebuild-vbh --dry-run --json");
+    gVbh = JSON.parse(raw);
+    renderVbhStatus();
+    if (showFeedback) {
+      var diag = formatVbhDiagnosis(gVbh);
+      setMsg(diag.text, diag.cls);
+    }
+  } catch (e) {
+    var msg = (e && e.message) ? e.message : String(e);
+    if (msg.indexOf("Unknown subcommand") !== -1) {
+      gVbh = { unsupported: true };
+      renderVbhStatus();
+    } else if (showFeedback) {
+      setMsgKey("vbh.msgRebuildFailed", { error: msg }, "err");
+    }
+  }
+}
+
+async function promptRebootSystemNow(confirmText) {
+  if (!confirm(confirmText)) return;
+  gRebooting = true;
+  renderVbhStatus();
+  setFlashBusy(gFlashing);
+  setMsgKey("vbh.msgRebootingSystem", null, "warn");
+  try {
+    await runPabld("reboot-system");
+  } catch (e) {
+    gRebooting = false;
+    renderVbhStatus();
+    setFlashBusy(gFlashing);
+    setMsgKey("vbh.msgRebootSystemFailed", { error: e.message }, "err");
+  }
+}
+
+async function rebootSystemForVbh() {
+  if (gVbhBusy || gFlashing || gRebooting) return;
+  await promptRebootSystemNow(t("vbh.confirmRebootSystem"));
+}
+
+async function rebuildVbhOneShot() {
+  if (gVbhBusy || gFlashing || gRebooting) return;
+  gVbhBusy = true;
+  renderVbhStatus();
+  setMsgKey("vbh.msgChecking", null, "");
+  try {
+    var dryRaw = await runPabld("rebuild-vbh --dry-run --json");
+    var plan = JSON.parse(dryRaw);
+    gVbh = plan;
+    renderVbhStatus();
+    if (!plan.eligible || plan.diagnose_code === "stock_ok") {
+      var d = formatVbhDiagnosis(plan);
+      setMsg(d.text, d.cls || "warn");
+      return;
+    }
+    var ok = confirm(t("vbh.confirmRebuild", {
+      slot: plan.slot || t("val.active"),
+      part: plan.target_partition || "xbmeta_a",
+      pkSrc: plan.oem_pk_source || "-",
+      pkSha: (plan.oem_pk_sha256 || "").slice(0, 16),
+      os: plan.os_version || "-",
+      spl: plan.security_patch || "-",
+      vbh: (plan.cmdline_digest || "").slice(0, 24) + "...",
+      slices: plan.slice_count || 1
+    }));
+    if (!ok) {
+      renderMsgBar();
+      return;
+    }
+    setMsgKey("vbh.msgRebuilding", null, "warn");
+    var applyArgs = "rebuild-vbh --apply --json" + (plan.already_synthesized ? " --force" : "");
+    var outRaw = await runPabld(applyArgs);
+    var res = JSON.parse(outRaw);
+    gVbh = res;
+    renderVbhStatus();
+    await loadState();
+    if (gStatusState === "loaded") {
+      await refreshStatus();
+    }
+    setMsgKey("vbh.msgRebuildOk", null, "ok");
+    gVbhBusy = false;
+    renderVbhStatus();
+    await promptRebootSystemNow(t("vbh.confirmRebootAfterRebuild"));
+    return;
+  } catch (e) {
+    setMsgKey("vbh.msgRebuildFailed", { error: e.message }, "err");
+  } finally {
+    gVbhBusy = false;
+    renderVbhStatus();
+  }
+}
+
+async function restoreVbhOriginal() {
+  if (gVbhBusy || gFlashing || gRebooting || !gVbh || !gVbh.backup_available) return;
+  if (!confirm(t("vbh.confirmRestore", {
+    slot: gVbh.slot || t("val.active"),
+    part: gVbh.target_partition || "xbmeta_a",
+    sha: (gVbh.backup_orig_sha256 || "").slice(0, 16)
+  }))) {
+    return;
+  }
+  gVbhBusy = true;
+  renderVbhStatus();
+  setMsgKey("vbh.msgRestoring", null, "warn");
+  try {
+    var outRaw = await runPabld("rebuild-vbh --restore --json");
+    gVbh = JSON.parse(outRaw);
+    renderVbhStatus();
+    await loadState();
+    if (gStatusState === "loaded") {
+      await refreshStatus();
+    }
+    setMsgKey("vbh.msgRestoreOk", null, "ok");
+  } catch (e) {
+    setMsgKey("vbh.msgRestoreFailed", { error: e.message }, "err");
+  } finally {
+    gVbhBusy = false;
+    renderVbhStatus();
+  }
+}
+
+function loadInitialData() {
+  if (gInitPromise) return gInitPromise;
+  setInitLoadingUi(true);
+  gInitPromise = (async function() {
+    try {
+      var raw = await runPabld("webui-init --json");
+      var combined = JSON.parse(raw);
+      if (combined && combined.state) {
+        applyLoadedState(combined.state);
+      }
+      if (combined && combined.config) {
+        gConfig = combined.config;
+        populateConfigInputs(combined.config);
+        renderConfigStatus();
+      }
+    } catch (_) {
+      try {
+        await loadState();
+        await loadConfig();
+      } catch (e2) {
+        setMsgKey("msg.loadFailed", { error: e2.message }, "err");
+      }
+    }
+    await loadVbhStatus(false);
+    gInitPromise = null;
+    setInitLoadingUi(false);
+  })();
+  return gInitPromise;
+}
+
+function reloadInfo() {
+  return loadInitialData();
+}
+
+async function saveManifestUrl() {
+  var url = document.getElementById("manifest_url").value.trim();
+  try {
+    var out = await runPabld("config-set-url " + shQuote(url));
+    setMsg(out.trim(), "ok");
+    await loadState();
+  } catch (e) {
+    setMsgKey("msg.saveUrlFailed", { error: e.message }, "err");
+  }
+}
+
+function extractGithubProxyPrefix(manifestUrl) {
+  var m = String(manifestUrl || "").trim().match(/^(https?:\/\/[^/\s]+(?:\/[^/\s]*)*\/)(https?:\/\/(?:raw\.githubusercontent\.com|github\.com)\/.+)$/i);
+  return m ? m[1] : "";
+}
+
+function buildDownloadUrlCandidates(rawUrl, manifestUrl) {
+  var target = String(rawUrl || "").trim();
+  if (!target) return [];
+  var out = [];
+  var prefix = extractGithubProxyPrefix(manifestUrl);
+  var isGithub = /^https?:\/\/(?:raw\.githubusercontent\.com|github\.com)\//i.test(target);
+  if (prefix && isGithub && target.toLowerCase().indexOf(prefix.toLowerCase()) !== 0) {
+    out.push(prefix + target);
+  }
+  if (out.indexOf(target) === -1) {
+    out.push(target);
+  }
+  return out;
+}
+
+async function fetchTextWithFallback(url) {
+  var webErr = null;
+  try {
+    var resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) throw new Error(t("err.httpStatus", { status: resp.status }));
+    return await resp.text();
+  } catch (e) {
+    webErr = e;
+  }
+  try {
+    return await runPabld("fetch-url " + shQuote(url) + " --stdout --max-size 1048576 --timeout 30");
+  } catch (nativeErr) {
+    var nmsg = (nativeErr && nativeErr.message) ? nativeErr.message : String(nativeErr);
+    if (nmsg.indexOf("Unknown subcommand") !== -1) {
+      throw webErr;
+    }
+    throw nativeErr;
+  }
+}
+
+async function checkUpdates() {
+  var url = document.getElementById("manifest_url").value.trim();
+  if (!url) {
+    setMsgKey("msg.manifestUrlEmpty", null, "err");
+    return;
+  }
+  setMsgKey("msg.fetchingUrl", { url: url }, "");
+  try {
+    var rawText = await fetchTextWithFallback(url);
+    var data = JSON.parse(rawText);
+
+    var rModCode = Number(data.versionCode || 0);
+    var rModVer = String(data.version || t("val.unknown"));
+    var resolved = resolveRemotePabl(data, gState);
+    var pf = resolved.entry || {};
+    var rPablCode = resolved.mismatch ? 0 : Number(pf.versionCode || 0);
+    var rPablVer = resolved.mismatch ? t("val.none") : String(pf.version || t("val.unknown"));
+    var rSha = resolved.mismatch ? "" : String(pf.sha256 || "").trim();
+    var localDevLabel = gState ? (gState.effective_device || gState.detected_device || t("val.unknown")) : t("val.unknown");
+
+    gRemotePabl = resolved.mismatch
+      ? null
+      : {
+          version: rPablVer,
+          versionCode: rPablCode,
+          imgUrl: String(pf.imgUrl || "").trim(),
+          sha256: rSha,
+          manifestUrl: url
+        };
+    gRemoteData = {
+      matchedDevice: resolved.matchedKey,
+      deviceMismatch: resolved.mismatch,
+      localDevice: localDevLabel,
+      rModCode: rModCode,
+      rModVer: rModVer,
+      rPablCode: rPablCode,
+      rPablVer: rPablVer,
+      rSha: rSha,
+      zipUrl: String(data.zipUrl || "").trim(),
+      imgUrl: resolved.mismatch ? "" : String(pf.imgUrl || "").trim(),
+      changelog: resolved.mismatch ? "" : String(pf.changelog || "").trim()
+    };
+    updateOnlineFlashButton();
+    renderRemoteUpdates();
+
+    var localMod = gState ? Number(gState.module_version_code || 0) : 0;
+    var localPabl = gState ? Number(gState.running_pabl_code || 0) : 0;
+    var modNew = rModCode > localMod;
+    var pablNew = (!resolved.mismatch) && (rPablCode > localPabl);
+
+    if (!resolved.mismatch && rPablCode > 0 && rPablVer) {
+      var cmd = "update-hint-set --pabl-code " + shQuote(rPablCode) +
+                " --pabl-name " + shQuote(rPablVer) +
+                " --mod-code " + shQuote(rModCode) +
+                " --mod-name " + shQuote(rModVer) +
+                " --module-upd " + (modNew ? "1" : "0") +
+                " --enabled 1";
+      await runPabld(cmd);
+    }
+    await loadState();
+    if (resolved.mismatch) {
+      setMsgKey("msg.remoteDeviceMismatch", { device: localDevLabel }, "warn");
+    } else {
+      setMsgKey("msg.checkUpdatesDone", null, (modNew || pablNew) ? "warn" : "ok");
+    }
+  } catch (e) {
+    setMsgKey("msg.checkUpdatesFailed", { error: e.message }, "err");
+  }
+}
+
+function uint8ToB64(u8) {
+  var bin = "";
+  for (var i = 0; i < u8.length; i++) {
+    bin += String.fromCharCode(u8[i]);
+  }
+  return btoa(bin);
+}
+
+function sha256HexPureJs(bytes) {
+  function rr(n, x) { return (x >>> n) | (x << (32 - n)); }
+  var K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var len = bytes.length;
+  var paddedLen = ((len + 9 + 63) & ~63);
+  var buf = new Uint8Array(paddedLen);
+  buf.set(bytes);
+  buf[len] = 0x80;
+  var bitLenHi = Math.floor((len * 8) / 0x100000000);
+  var bitLenLo = (len * 8) >>> 0;
+  var dv = new DataView(buf.buffer);
+  dv.setUint32(paddedLen - 8, bitLenHi, false);
+  dv.setUint32(paddedLen - 4, bitLenLo, false);
+  var W = new Uint32Array(64);
+  for (var off = 0; off < paddedLen; off += 64) {
+    for (var i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+    for (var j = 16; j < 64; j++) {
+      var s0 = rr(7, W[j - 15]) ^ rr(18, W[j - 15]) ^ (W[j - 15] >>> 3);
+      var s1 = rr(17, W[j - 2]) ^ rr(19, W[j - 2]) ^ (W[j - 2] >>> 10);
+      W[j] = (W[j - 16] + s0 + W[j - 7] + s1) >>> 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (var k = 0; k < 64; k++) {
+      var S1 = rr(6, e) ^ rr(11, e) ^ rr(25, e);
+      var ch = (e & f) ^ (~e & g);
+      var t1 = (h + S1 + ch + K[k] + W[k]) >>> 0;
+      var S0 = rr(2, a) ^ rr(13, a) ^ rr(22, a);
+      var maj = (a & b) ^ (a & c) ^ (b & c);
+      var t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  var hex = "";
+  for (var m = 0; m < 8; m++) {
+    hex += ("00000000" + H[m].toString(16)).slice(-8);
+  }
+  return hex;
+}
+
+async function sha256HexBrowser(u8) {
+  if (window.crypto && crypto.subtle) {
+    try {
+      var dig = await crypto.subtle.digest("SHA-256", u8);
+      var bytes = new Uint8Array(dig);
+      var hex = "";
+      for (var i = 0; i < bytes.length; i++) {
+        hex += ("0" + bytes[i].toString(16)).slice(-2);
+      }
+      return hex;
+    } catch (_) {}
+  }
+  return sha256HexPureJs(u8);
+}
+
+async function stageBlobToPabld(blobOrU8, target, maxBytes, expectedSha256, logFn) {
+  var isBlob = (typeof Blob !== "undefined" && blobOrU8 instanceof Blob);
+  var total = isBlob ? blobOrU8.size : blobOrU8.byteLength;
+  if (total < 4096 || total > maxBytes) {
+    if (target === "pabl") {
+      throw new Error(t("err.imgSizeOutOfRange", { total: total }));
+    }
+    throw new Error(t("msg.importFileSizeRange", { total: total }));
+  }
+
+  var u8Full = null;
+  if (expectedSha256) {
+    u8Full = isBlob ? new Uint8Array(await blobOrU8.arrayBuffer()) : (blobOrU8 instanceof Uint8Array ? blobOrU8 : new Uint8Array(blobOrU8));
+    var bSha = await sha256HexBrowser(u8Full);
+    if (bSha && bSha.toLowerCase() !== expectedSha256.toLowerCase()) {
+      throw new Error(t("err.shaMismatch", { got: bSha, exp: expectedSha256 }));
+    }
+    if (bSha && logFn) logFn(t("log.shaVerified", { sha: bSha }));
+  }
+
+  var binExpr = "[ -x " + shQuote(PABLD_BIN) + " ] && BIN=" + shQuote(PABLD_BIN) + " || BIN=/dev/pabl_ota/pabld";
+  var useStdin = true;
+  var chunkSz = 196608; /* 192 KiB -> 256 KiB base64 via stdin heredoc */
+  var offset = 0;
+  var first = true;
+  var chunks = 0;
+
+  while (offset < total) {
+    var end = Math.min(offset + chunkSz, total);
+    var part;
+    if (u8Full) {
+      part = u8Full.subarray(offset, end);
+    } else if (isBlob) {
+      part = new Uint8Array(await blobOrU8.slice(offset, end).arrayBuffer());
+    } else {
+      var src = (blobOrU8 instanceof Uint8Array) ? blobOrU8 : new Uint8Array(blobOrU8);
+      part = src.subarray(offset, end);
+    }
+    var b64 = uint8ToB64(part);
+
+    if (useStdin) {
+      var stdinFlag = first ? "--begin-stdin" : "--append-stdin";
+      var cmd = binExpr + "; $BIN stage-b64 --target " + shQuote(target) + " " + stdinFlag + " <<'PABL_B64_EOF'\n" + b64 + "\nPABL_B64_EOF\n";
+      var res = await ksuExec(cmd);
+      if (res.errno !== 0) {
+        if (first) {
+          /* Automatic fallback for pre-reboot older pabld without --begin-stdin */
+          useStdin = false;
+          chunkSz = 49152;
+          offset = 0;
+          chunks = 0;
+          continue;
+        }
+        throw new Error((res.stderr || res.stdout || t("err.exitCode", { code: res.errno })).trim());
+      }
+    } else {
+      var argvFlag = first ? "--begin " : "--append ";
+      await runPabld("stage-b64 --target " + shQuote(target) + " " + argvFlag + shQuote(b64));
+    }
+
+    first = false;
+    offset = end;
+    chunks++;
+    if (logFn && (offset === total || (chunks % (useStdin ? 8 : 32) === 0))) {
+      logFn(t("log.stagedProgress", { offset: offset, total: total }));
+    }
+  }
+
+  var commitOut = await runPabld("stage-b64 --target " + shQuote(target) + " --commit");
+  if (logFn) logFn(t("log.stageCommit", { out: commitOut.trim() }));
+}
+
+async function stageAndFlashBytes(bytes, expectedSha256) {
+  try {
+    await stageBlobToPabld(bytes, "pabl", 8384512, expectedSha256, appendFlashLog);
+    var flashCmd = "flash-pabl " + shQuote(STAGE_IMG);
+    if (expectedSha256) {
+      flashCmd += " --sha256 " + shQuote(expectedSha256);
+    }
+    appendFlashLog(t("log.flashingSlots", { targets: targetSlotDesc(gState) }));
+    var flashOut = await runPabld(flashCmd);
+    appendFlashLog(flashOut.trim());
+  } finally {
+    try { await runPabld("stage-b64 --target pabl --abort"); } catch (_) {}
+  }
+}
+
+async function flashOnlinePabl() {
+  if (!gRemotePabl || !gRemotePabl.imgUrl) {
+    setMsgKey("msg.noRemotePabl", null, "err");
+    return;
+  }
+  var sha = gRemotePabl.sha256;
+  if (!/^[0-9a-fA-F]{64}$/.test(sha)) {
+    setMsgKey("msg.onlineShaRequired", null, "err");
+    return;
+  }
+  if (!confirm(t("confirm.flashOnline", {
+    version: gRemotePabl.version,
+    code: gRemotePabl.versionCode,
+    targets: targetSlotDesc(gState),
+    sha: sha
+  }))) {
+    return;
+  }
+  gFlashLogDirty = true;
+  document.getElementById("flash_pre").textContent = "";
+  setFlashBusy(true);
+  var manifestUrl = gRemotePabl.manifestUrl || (document.getElementById("manifest_url") ? document.getElementById("manifest_url").value.trim() : "");
+  var candidates = buildDownloadUrlCandidates(gRemotePabl.imgUrl, manifestUrl);
+  try {
+    var flashed = false;
+    var oldPabld = false;
+    var lastNativeErr = null;
+    var blockWebFallback = false;
+
+    for (var i = 0; i < candidates.length; i++) {
+      var candUrl = candidates[i];
+      appendFlashLog(t("log.downloading", { url: candUrl }));
+      try {
+        var fetchOut = await runPabld(
+          "fetch-url " + shQuote(candUrl) +
+          " --out " + shQuote(STAGE_IMG) +
+          " --sha256 " + shQuote(sha) +
+          " --min-size 4096 --max-size 8384512 --timeout 180 --json"
+        );
+        var meta = JSON.parse(fetchOut);
+        appendFlashLog(t("log.downloaded", { bytes: meta.size || 0 }));
+        appendFlashLog(t("log.shaVerified", { sha: meta.sha256 || sha }));
+        appendFlashLog(t("log.flashingSlots", { targets: targetSlotDesc(gState) }));
+        var flashOut = await runPabld("flash-pabl " + shQuote(STAGE_IMG) + " --sha256 " + shQuote(sha));
+        appendFlashLog(flashOut.trim());
+        flashed = true;
+        break;
+      } catch (e) {
+        var emsg = (e && e.message) ? e.message : String(e);
+        if (emsg.indexOf("Unknown subcommand") !== -1) {
+          oldPabld = true;
+          break;
+        }
+        lastNativeErr = e;
+        if (/SHA-256 mismatch|HTTP 404|exit 22/i.test(emsg)) {
+          blockWebFallback = true;
+        }
+        appendFlashLog(t("log.error", { error: emsg }));
+      }
+    }
+
+    if (!flashed && (oldPabld || !blockWebFallback)) {
+      var lastWebErr = null;
+      for (var j = 0; j < candidates.length; j++) {
+        var webUrl = candidates[j];
+        try {
+          if (oldPabld && j > 0) {
+            appendFlashLog(t("log.downloading", { url: webUrl }));
+          }
+          var resp = await fetch(webUrl, { cache: "no-store" });
+          if (!resp.ok) throw new Error(t("err.httpStatus", { status: resp.status }));
+          var buf = await resp.arrayBuffer();
+          appendFlashLog(t("log.downloaded", { bytes: buf.byteLength }));
+          await stageAndFlashBytes(buf, sha);
+          flashed = true;
+          break;
+        } catch (we) {
+          lastWebErr = we;
+        }
+      }
+      if (!flashed) {
+        var wmsg = lastWebErr && lastWebErr.message ? lastWebErr.message : "";
+        if (lastNativeErr && (!lastWebErr || /Failed to fetch/i.test(wmsg))) {
+          throw lastNativeErr;
+        }
+        throw lastWebErr || lastNativeErr || new Error("download failed");
+      }
+    } else if (!flashed) {
+      throw lastNativeErr || new Error("download failed");
+    }
+
+    await loadState();
+    setMsgKey("msg.flashOnlineOk", null, "ok");
+  } catch (e) {
+    appendFlashLog(t("log.error", { error: e.message }));
+    setMsgKey("msg.flashOnlineFailed", { error: e.message }, "err");
+  } finally {
+    try { await runPabld("stage-b64 --target pabl --abort"); } catch (_) {}
+    setFlashBusy(false);
+  }
+}
+
+async function flashLocalUnified() {
+  if (gFlashing || gRebooting) return;
+  var p = gPickers.pabl;
+  var directPath = (p.mode === "local") ? p.localPath
+    : (p.mode === "empty" ? document.getElementById(p.pathElId).value.trim() : "");
+
+  if (p.mode === "local" || (p.mode === "empty" && directPath)) {
+    if (!directPath) {
+      setMsgKey("msg.selectFileOrPathFirst", null, "err");
+      return;
+    }
+    if (!confirm(t("confirm.flashLocalPath", {
+      path: directPath,
+      targets: targetSlotDesc(gState)
+    }))) {
+      return;
+    }
+    gFlashLogDirty = true;
+    document.getElementById("flash_pre").textContent = "";
+    setFlashBusy(true);
+    try {
+      appendFlashLog(t("log.flashingPath", { path: directPath, targets: targetSlotDesc(gState) }));
+      var out = await runPabld("flash-pabl " + shQuote(directPath));
+      appendFlashLog(out.trim());
+      await loadState();
+      setMsgKey("msg.flashPathOk", null, "ok");
+    } catch (e) {
+      appendFlashLog(t("log.error", { error: e.message }));
+      setMsgKey("msg.flashPathFailed", { error: e.message }, "err");
+    } finally {
+      setFlashBusy(false);
+    }
+    return;
+  }
+
+  if (p.mode !== "stream" || !p.file) {
+    setMsgKey("msg.selectFileOrPathFirst", null, "err");
+    return;
+  }
+  var file = p.file;
+  if (!confirm(t("confirm.flashLocalFile", {
+    name: file.name,
+    size: file.size,
+    targets: targetSlotDesc(gState)
+  }))) {
+    return;
+  }
+  gFlashLogDirty = true;
+  document.getElementById("flash_pre").textContent = "";
+  setFlashBusy(true);
+  try {
+    appendFlashLog(t("log.readingLocalFile", { name: file.name, size: file.size }));
+    await stageAndFlashBytes(file, null);
+    await loadState();
+    setMsgKey("msg.flashFileOk", null, "ok");
+  } catch (e) {
+    appendFlashLog(t("log.error", { error: e.message }));
+    setMsgKey("msg.flashFileFailed", { error: e.message }, "err");
+  } finally {
+    setFlashBusy(false);
+  }
+}
+
+async function refreshStatus() {
+  var pre = document.getElementById("status_pre");
+  gStatusState = "loading";
+  gStatusErrorMsg = "";
+  pre.textContent = t("sec5.loading");
+  try {
+    var out = await runPabld("status");
+    gStatusState = "loaded";
+    pre.textContent = out;
+  } catch (e) {
+    gStatusState = "error";
+    gStatusErrorMsg = e.message;
+    pre.textContent = t("log.error", { error: e.message });
+  }
+}
+
+async function rebootToPablFb() {
+  if (gFlashing || gRebooting) return;
+  if (!activeSlotHasPabl(gState)) {
+    setMsgKey("msg.rebootNoPabl", null, "err");
+    return;
+  }
+  var slotDesc = (gState && gState.active_slot) ? gState.active_slot : t("val.active");
+  var primaryDesc = (gState && gState.primary_boot_os) ? gState.primary_boot_os : t("val.unknown");
+  if (!confirm(t("confirm.rebootPabl", { slot: slotDesc, primary: primaryDesc }))) {
+    return;
+  }
+  gRebooting = true;
+  setFlashBusy(gFlashing);
+  setMsgKey("msg.rebootArming", null, "warn");
+  try {
+    var out = await runPabld("reboot-pabl");
+    var trimmed = out.trim();
+    if (trimmed) {
+      setMsg(trimmed, "ok");
+    } else {
+      setMsgKey("msg.rebooting", null, "ok");
+    }
+  } catch (e) {
+    gRebooting = false;
+    setFlashBusy(gFlashing);
+    setMsgKey("msg.rebootFailed", { error: e.message }, "err");
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function escapeAttr(s) {
+  return escapeHtml(s).replace(/"/g, "&quot;");
+}
+
+window.addEventListener("keydown", function(ev) {
+  if (ev.key === "Escape") {
+    if (gLicenseNotice.open) {
+      if (!gLicenseNotice.mandatory && gLicenseNotice.remaining <= 0) {
+        closeLicenseNoticeModal();
+      }
+      return;
+    }
+    if (gBrowser.open) {
+      closeFileBrowser(false);
+      return;
+    }
+    if (gPluginModal.open) {
+      closePluginModal();
+    }
+  }
+});
+
+window.addEventListener("DOMContentLoaded", async function() {
+  window.PablI18n.onChange(renderDynamicUi);
+  var i18nPromise = window.PablI18n.init(document.getElementById("lang_select"));
+
+  if (typeof ksu === "undefined" || typeof ksu.exec !== "function") {
+    await i18nPromise;
+    gEnvWarnVisible = true;
+    renderDynamicUi();
+  } else {
+    loadInitialData();
+    await i18nPromise;
+  }
+  maybeShowFirstOpenLicenseNotice();
+});
+</script>
+</body>
+</html>

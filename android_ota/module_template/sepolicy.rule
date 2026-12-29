@@ -1,0 +1,10 @@
+# Minimal private-namespace update_engine shim + shadow loop bridge rules
+allow update_engine ksu unix_stream_socket connectto
+allow update_engine su unix_stream_socket connectto
+allow update_engine device sock_file { read write getattr }
+allow update_engine tmpfs dir { read open search getattr }
+allow update_engine tmpfs lnk_file { read getattr }
+allow update_engine tmpfs file { read open getattr execute map }
+allow update_engine loop_device blk_file { read write open getattr ioctl }
+allow update_engine_exec tmpfs filesystem associate
+allow system_lib_file tmpfs filesystem associate

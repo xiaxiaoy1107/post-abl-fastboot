@@ -1,0 +1,226 @@
+{
+  "soc": "sm8550",
+  "silicon": "Sm8550",
+  "device": "xiaomi-socrates",
+  "product_tag": "SOCRATES",
+  "aliases": [
+    "socrates",
+    "22127RK46C",
+    "Redmi K60 Pro",
+    "xiaomi-socrates"
+  ],
+  "package": "KailuaPkg",
+  "platform_build_script": "Platforms/KailuaPkg/PlatformBuildNoSb.py",
+  "fd_filename": "SM8550_EFI.fd",
+  "silicon_seed_from": "git_checkout",
+  "extra_submodules": [],
+  "bootshim": {
+    "mode": "default",
+    "uefi_base": "0xFF300000",
+    "uefi_size": "0x00400000",
+    "custom_src": null
+  },
+  "bootimg": {
+    "header_version": 4,
+    "pagesize": 4096,
+    "os_version": "16.0.0",
+    "os_patch_level": "2026-12-01",
+    "payload_mode": "postbuild_bootpayload",
+    "append_dtb": null,
+    "output_image_name": "uefi_socrates_nosb_v4.img",
+    "intermediate_fd_name": "SM8550_EFI_SOCRATES_NOSB.fd",
+    "intermediate_dtb": {
+      "src": "Platforms/KailuaPkg/Device/xiaomi-socrates/DeviceTreeBlob/Android/android-socrates.dtb",
+      "dst": "socrates_sm8550.dtb"
+    }
+  },
+  "oem_profile": {
+    "library": "xiaomi",
+    "has_oemowninfo": false,
+    "has_rpmb_region": false,
+    "has_boardid_dxe": false,
+    "has_bl_unlock_sn": false,
+    "wifi_only_no_imei": false,
+    "has_xiaomi_miproduct_noavb_patch": true,
+    "supports_no_avb": true,
+    "fastboot_hotkey": "vol_up_down",
+    "boot_hw_wdog_guard": true
+  },
+  "firmware_extract": {
+    "baseline_version": "OS3.0.303.0.WMKCNXM",
+    "seed_asset": "sm8550-xiaomi-socrates.tar.xz",
+    "uefi_elf_sha256": "32dd9e8dbd371fa597bafcd2544cc5cdcbbc87084a24abc798e4b727282ea733",
+    "vendor_boot_sha256": "db61c5d8c518119645b2ba0376301fb6015acf35539da3117c7880871789832e",
+    "android_dtb_model": "Qualcomm Technologies, Inc. Kalama SoC",
+    "android_dtb_sha256": "11ae0150cb70cfbda112418156f46367e865748f7e07421ef3f4d6310f68ca2d",
+    "expected_raw_files_count": 54,
+    "dxe_guids": {
+      "ScmDxeCompat": "d8f91ddc-87c8-42a2-963e-8dd24a9f1fb5",
+      "FvUtilsDxe": "e2534a24-1d9a-4a54-aaec-be8836d0f45d",
+      "ShmBridgeDxeLA": "41ebb6a6-2c19-4c02-841d-848ce004a282",
+      "VerifiedBootDxe": "fd975fb5-92c3-40b3-b05c-9c434326ab64"
+    },
+    "patched_dxe_sha256": {
+      "UFSDxe": "dd3756b93517bb7bafa94b7d55890cba3b864f01e148036f07afec2553259f1e",
+      "UsbConfigDxe": "a655add6d4949244049dcb9659e4fd25f4ae7ff0988d2140ba37a96e1ed50455",
+      "ClockDxe": "53b7c974e1921a4d594a1a6f0e2897fb28ac175e7438351d0972116d96a92f9f",
+      "SPMIDxe": "8b5af02356f51cf316be685d3ba55efa7a742e1a5854f307469b18c03e97fd81",
+      "PmicDxe": "272a488b03c75e8f06d609fbdfe3809eac78913071754bb7389b3d122d087f02",
+      "QcomChargerDxeLA": "fcd333b0db971906e3154556458ba6d679fea050ab0d19e797753464dd0034b2"
+    }
+  },
+  "verify": {
+    "expected_resolution": [
+      1440,
+      3200
+    ],
+    "smbios_tokens": [
+      "Xiaomi",
+      "Redmi K60 Pro",
+      "socrates"
+    ],
+    "abl_product": "socrates",
+    "banner_model": "Redmi K60 Pro",
+    "local_extracted_dir": null,
+    "omitted_dxe_guids": [
+      "7942a7eb-b7d5-4e2e-b908-831e4de55b58",
+      "3cf7f36e-5a97-496a-bb4b-d4f9937fa311"
+    ],
+    "required_dxe_guids": {},
+    "required_raw_files": [
+      "Panel_M2_38_0c_0a_dsc_cmd.xml",
+      "Panel_M2A_42_02_0b_ltpo_dsc_cmd.xml",
+      "QcomChargerCfg.cfg",
+      "SecParti.cfg"
+    ],
+    "apriori_order": [
+      [
+        "I2CDxe",
+        "04de8591-d2b3-4077-bbbe-b12070094eb6"
+      ],
+      [
+        "SPMIDxe",
+        "2a7b4bef-80cd-49e1-b473-374ba4d673fc"
+      ],
+      [
+        "PmicDxe",
+        "5776232e-082d-4b75-9a0e-fe1d13f7a5d9"
+      ],
+      [
+        "UsbPwrCtrlDxe",
+        "11faed4c-b21f-4d88-8e48-c4c28a1e50df"
+      ],
+      [
+        "QcomChargerDxeLA",
+        "4bce7f36-428e-4393-99e3-7e0844404dba"
+      ],
+      [
+        "ChargerExDxe",
+        "2e3042f3-2bb9-463f-8866-56d75b7c4ab0"
+      ],
+      [
+        "UsbfnDwc3Dxe",
+        "94f8a6a7-dc34-4101-88c1-99179cceae83"
+      ]
+    ],
+    "dxe_binary_patches": {
+      "UFSDxe": [
+        [
+          "0x009574",
+          "210080d225050094"
+        ],
+        [
+          "0x009E30",
+          "00008052c0035fd6"
+        ]
+      ],
+      "UsbConfigDxe": [
+        [
+          "0x0017A4",
+          "21"
+        ],
+        [
+          "0x003F70",
+          "960000141f2003d5"
+        ],
+        [
+          "0x00538C",
+          "0d0000141f2003d5"
+        ]
+      ],
+      "ClockDxe": [
+        [
+          "0x00C52C",
+          "1f2003d5"
+        ]
+      ],
+      "SPMIDxe": [
+        [
+          "0x002EAC",
+          "00008052c0035fd6"
+        ]
+      ],
+      "PmicDxe": [
+        [
+          "0x003FFC",
+          "1f2003d5"
+        ],
+        [
+          "0x004004",
+          "1f2003d5"
+        ],
+        [
+          "0x014744",
+          "00008052c0035fd6"
+        ]
+      ],
+      "QcomChargerDxeLA": [
+        [
+          "0x00B5E8",
+          "20008052"
+        ]
+      ]
+    },
+    "memory_map_checks": [
+      {
+        "name": "FD Reserved I",
+        "addr": "0xA7000000",
+        "length": "0x00400000"
+      },
+      {
+        "name": "DBI Dump",
+        "addr": "0xA6100000",
+        "length": "0x00F00000"
+      },
+      {
+        "name": "DXE Heap",
+        "addr": "0xBAB00000",
+        "length": "0x1A200000"
+      },
+      {
+        "name": "Kernel Log",
+        "addr": "0xF3000000",
+        "length": "0x00200000"
+      },
+      {
+        "name": "Display Reserved",
+        "addr": "0xB8000000",
+        "length": "0x02B00000"
+      },
+      {
+        "name": "UEFI FD",
+        "addr": "0xFF300000",
+        "length": "0x00400000"
+      }
+    ],
+    "sec_finder_token": "KailuaSecFinder",
+    "dload_cookie_addr": "0x01FD9000",
+    "check_bds_linuxloader_only": true,
+    "check_sec_finder_unit": false,
+    "check_gpt4_templates": false
+  },
+  "release": {
+    "include_gpt_tool": false,
+    "generate_update_json": true
+  }
+}
