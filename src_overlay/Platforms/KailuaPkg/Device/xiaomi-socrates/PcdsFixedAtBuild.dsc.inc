@@ -17,6 +17,7 @@
 
   # Redmi K60 Pro (HyperOS 3 / Android 16) NO_AVB
   gQcomTokenSpaceGuid.PcdPablNoAvbSupported|TRUE
+  gQcomTokenSpaceGuid.PcdPablTopSafeAreaPx|120
   gQcomTokenSpaceGuid.PcdPablSuperRequiredPartitions|"odm,product,system,system_ext,vendor,vendor_dlkm"
 
   # SMBIOS Info (Redmi K60 Pro / socrates)
