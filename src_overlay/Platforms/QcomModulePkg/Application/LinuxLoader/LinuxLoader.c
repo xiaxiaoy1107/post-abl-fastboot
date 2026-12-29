@@ -190,10 +190,20 @@ UINT32 GetBootDeviceType ()
   EFI_STATUS Status = EFI_SUCCESS;
 
   if (BootDeviceType == EFI_MAX_FLASH_TYPE) {
+    /*
+     * Post-ABL environments do not inherit the Stock ABL variable store, so
+     * SharedImemBootCfgVal is normally absent here. Cache a non-network
+     * fallback before querying to avoid printing the same error on every
+     * GetBootDeviceType() call.
+     */
+    BootDeviceType = EFI_MMC_FLASH_TYPE;
     Status = gRT->GetVariable (L"SharedImemBootCfgVal",
                &gQcomTokenSpaceGuid, NULL, &DataSize, &BootDeviceType);
     if (Status != EFI_SUCCESS) {
-        DEBUG ((EFI_D_ERROR, "Failed to get boot device type, %r\n", Status));
+        BootDeviceType = EFI_MMC_FLASH_TYPE;
+        DEBUG ((EFI_D_INFO,
+                "SharedImemBootCfgVal unavailable (%r), using local flash boot type\n",
+                Status));
     }
   }
 
