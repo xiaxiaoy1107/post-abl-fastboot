@@ -65,8 +65,8 @@
       "UsbConfigDxe": "a655add6d4949244049dcb9659e4fd25f4ae7ff0988d2140ba37a96e1ed50455",
       "ClockDxe": "53b7c974e1921a4d594a1a6f0e2897fb28ac175e7438351d0972116d96a92f9f",
       "SPMIDxe": "c79d6b27b310766a4729890a38993f386420a431b65ce48e47cf9a1592c47393",
-      "PmicDxe": "272a488b03c75e8f06d609fbdfe3809eac78913071754bb7389b3d122d087f02",
-      "QcomChargerDxeLA": "0103dd84737bdd092b09ae696ba0ee91343d958f671f2f256e9b70f4e2a83196"
+      "PmicDxe": "28c8330c437114ee27d292e79fc10fb81bd1f6b05c65c4e6e5c8af020c2604ef",
+      "QcomChargerDxeLA": "f528c45691cdfef9a7f3041e842c6cec1908d478736835385e8d9bb66cb356a1"
     }
   },
   "verify": {
@@ -176,6 +176,10 @@
         [
           "0x014744",
           "00008052c0035fd6"
+        ],
+        [
+          "0x01CAF4",
+          "00008052c0035fd6"
         ]
       ],
       "QcomChargerDxeLA": [
@@ -188,20 +192,12 @@
           "22038052"
         ],
         [
-          "0x00B688",
-          "20008052c0035fd6"
-        ],
-        [
           "0x007EB8",
           "88008052080000b9e0031faac0035fd6"
         ],
         [
           "0x00D910",
           "096a9852090000b9e0031faac0035fd6"
-        ],
-        [
-          "0x013CB0",
-          "02040080"
         ]
       ]
     },
